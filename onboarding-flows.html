@@ -1,0 +1,2219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MobileSentrix account hierarchy</title>
+<style>
+  :root {
+    --bg: #f4f4f6;
+    --canvas-bg: #ececef;
+    --card-bg: #ffffff;
+    --text: #1d1d1f;
+    --text-muted: #6e6e73;
+    --text-subtle: #8e8e93;
+    --border: rgba(0, 0, 0, 0.08);
+    --border-strong: rgba(0, 0, 0, 0.18);
+    --hover-bg: #fafafa;
+    --code-bg: #f7f7f9;
+    --connector: #b8b8bc;
+    --edge-color: #c4c4c8;
+    --edge-color-strong: #1d1d1f;
+    --accent: #0066cc;
+    --tab-active-bg: #1d1d1f;
+    --tab-active-text: #ffffff;
+    --node-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    --node-shadow-hover: 0 2px 4px rgba(0,0,0,0.04), 0 8px 20px rgba(0,0,0,0.06);
+    --drawer-shadow: -16px 0 48px rgba(0,0,0,0.08);
+    --backdrop: rgba(20, 20, 24, 0.32);
+    --grid-dot: rgba(0, 0, 0, 0.05);
+
+    --entity-account: #6d28d9;
+    --entity-account-bg: #f1ecfb;
+    --entity-org: #0d9488;
+    --entity-org-bg: #e3f4f1;
+    --entity-district: #b45309;
+    --entity-district-bg: #fbf0dc;
+    --entity-store: #d9483c;
+    --entity-store-bg: #fbe6e3;
+    --entity-neutral: #4b5563;
+    --entity-neutral-bg: #ececef;
+
+    --op-create: #15803d;
+    --op-create-bg: #e2f6e9;
+    --op-read: #4b5563;
+    --op-read-bg: #ececef;
+    --op-update: #1d4ed8;
+    --op-update-bg: #e2ebfb;
+    --op-link: #7c2d92;
+    --op-link-bg: #f4e8f7;
+  }
+
+  [data-theme="dark"] {
+    --bg: #0b0b0d;
+    --canvas-bg: #08080a;
+    --card-bg: #161618;
+    --text: #f5f5f7;
+    --text-muted: #a1a1a6;
+    --text-subtle: #6e6e73;
+    --border: rgba(255, 255, 255, 0.1);
+    --border-strong: rgba(255, 255, 255, 0.24);
+    --hover-bg: #1f1f22;
+    --code-bg: #0f0f11;
+    --connector: #38383d;
+    --edge-color: #38383d;
+    --edge-color-strong: #f5f5f7;
+    --accent: #4d9fff;
+    --tab-active-bg: #f5f5f7;
+    --tab-active-text: #1d1d1f;
+    --node-shadow: 0 1px 2px rgba(0,0,0,0.4);
+    --node-shadow-hover: 0 2px 4px rgba(0,0,0,0.5), 0 8px 20px rgba(0,0,0,0.4);
+    --drawer-shadow: -16px 0 48px rgba(0,0,0,0.5);
+    --backdrop: rgba(0, 0, 0, 0.6);
+    --grid-dot: rgba(255, 255, 255, 0.04);
+
+    --entity-account: #b794f6;
+    --entity-account-bg: #2a1f47;
+    --entity-org: #5eead4;
+    --entity-org-bg: #0e3530;
+    --entity-district: #fbbf24;
+    --entity-district-bg: #3b2a10;
+    --entity-store: #f87171;
+    --entity-store-bg: #4a201b;
+    --entity-neutral: #cbd5e1;
+    --entity-neutral-bg: #2a2a2d;
+
+    --op-create: #4ade80;
+    --op-create-bg: #14301c;
+    --op-read: #9ca3af;
+    --op-read-bg: #1f2024;
+    --op-update: #60a5fa;
+    --op-update-bg: #122140;
+    --op-link: #d8b4fe;
+    --op-link-bg: #2c1839;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body { height: 100%; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+    font-weight: 400;
+    -webkit-font-smoothing: antialiased;
+    transition: background 200ms ease, color 200ms ease;
+  }
+
+  button { font-family: inherit; }
+
+  .page {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 32px 28px 64px;
+  }
+
+  /* topbar */
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 32px;
+    margin-bottom: 28px;
+  }
+
+  .title-block h1 { font-size: 24px; font-weight: 500; letter-spacing: -0.015em; }
+  .title-block p { font-size: 14px; color: var(--text-muted); margin-top: 6px; max-width: 680px; }
+
+  .topbar-right { display: flex; align-items: flex-start; gap: 12px; }
+
+  .legend {
+    background: var(--card-bg);
+    border: 0.5px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    min-width: 200px;
+    font-size: 12px;
+  }
+
+  .legend-head { font-size: 11px; color: var(--text-muted); letter-spacing: 0.04em; margin-bottom: 8px; }
+
+  .legend-list { display: flex; flex-direction: column; gap: 6px; }
+
+  .legend-row { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+
+  .legend-swatch { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+
+  .legend-row[data-entity="Account"] .legend-swatch { background: var(--entity-account); }
+  .legend-row[data-entity="Organization"] .legend-swatch { background: var(--entity-org); }
+  .legend-row[data-entity="District"] .legend-swatch { background: var(--entity-district); }
+  .legend-row[data-entity="Store"] .legend-swatch { background: var(--entity-store); }
+  .legend-row[data-entity="Neutral"] .legend-swatch { background: var(--entity-neutral); }
+
+  .theme-toggle {
+    background: var(--card-bg);
+    border: 0.5px solid var(--border);
+    color: var(--text);
+    font-size: 12px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 150ms ease, border-color 150ms ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: fit-content;
+  }
+  .theme-toggle:hover { background: var(--hover-bg); border-color: var(--border-strong); }
+  .theme-icon {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: linear-gradient(90deg, var(--text) 50%, transparent 50%);
+    border: 1px solid var(--text);
+  }
+
+  /* flow tabs */
+  .flow-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: thin;
+  }
+
+  .flow-tab {
+    background: var(--card-bg);
+    border: 0.5px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    cursor: pointer;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 500;
+    transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+    flex-shrink: 0;
+    text-align: left;
+    line-height: 1.3;
+    display: inline-flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .flow-tab:hover { background: var(--hover-bg); border-color: var(--border-strong); }
+  .flow-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .flow-tab[aria-selected="true"] { background: var(--tab-active-bg); color: var(--tab-active-text); border-color: var(--tab-active-bg); }
+  .flow-tab-note { font-size: 11px; font-weight: 400; color: var(--text-muted); }
+  .flow-tab[aria-selected="true"] .flow-tab-note { color: var(--tab-active-text); opacity: 0.75; }
+
+  /* canvas */
+  .canvas-wrap {
+    background: var(--canvas-bg);
+    border: 0.5px solid var(--border);
+    border-radius: 16px;
+    padding: 24px 24px 18px;
+    background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+    background-size: 16px 16px;
+    background-position: -8px -8px;
+    transition: opacity 200ms ease;
+    position: relative;
+  }
+  .canvas-wrap.is-fading { opacity: 0; }
+
+  .canvas-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 24px;
+    margin-bottom: 16px;
+    padding: 0 4px;
+  }
+  .canvas-title { font-size: 14px; font-weight: 500; color: var(--text); }
+  .canvas-summary { font-size: 12px; color: var(--text-muted); text-align: right; max-width: 720px; line-height: 1.5; }
+
+  /* tree */
+  .tree-frame {
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 8px 0 4px;
+  }
+
+  .tree {
+    position: relative;
+    width: 760px;
+    height: 580px;
+    margin: 0 auto;
+  }
+
+  .tree-edges {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .tree-edges path {
+    fill: none;
+    stroke: var(--edge-color);
+    stroke-width: 1.5;
+    transition: stroke 200ms ease, stroke-width 200ms ease, opacity 200ms ease;
+  }
+
+  .tree-edges path.is-active { stroke: var(--edge-color-strong); stroke-width: 2; }
+  .tree-edges path.is-dim { opacity: 0.3; }
+  .tree-edges path.is-dashed { stroke-dasharray: 5 5; }
+
+  .tree-edges .edge-label {
+    fill: var(--text-muted);
+    font-size: 11px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    text-anchor: middle;
+    dominant-baseline: middle;
+  }
+  .tree-edges .edge-label-bg { fill: var(--canvas-bg); }
+
+  .tree-nodes { position: absolute; inset: 0; }
+
+  .tree-node {
+    position: absolute;
+    background: var(--card-bg);
+    border: 0.5px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px 14px 18px;
+    cursor: pointer;
+    text-align: left;
+    color: var(--text);
+    font-family: inherit;
+    box-shadow: var(--node-shadow);
+    transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease, opacity 200ms ease;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    overflow: hidden;
+  }
+
+  .tree-node::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 12px;
+    bottom: 12px;
+    width: 3px;
+    border-radius: 0 2px 2px 0;
+  }
+
+  .tree-node[data-color="account"]::before { background: var(--entity-account); }
+  .tree-node[data-color="org"]::before { background: var(--entity-org); }
+  .tree-node[data-color="district"]::before { background: var(--entity-district); }
+  .tree-node[data-color="store"]::before { background: var(--entity-store); }
+  .tree-node[data-color="neutral"]::before { background: var(--entity-neutral); }
+
+  .tree-node:hover { border-color: var(--border-strong); box-shadow: var(--node-shadow-hover); transform: translateY(-1px); }
+  .tree-node:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .tree-node.is-active { border-color: var(--text); box-shadow: 0 0 0 1px var(--text), var(--node-shadow-hover); }
+  .tree-node.is-dim { opacity: 0.36; }
+  .tree-node[data-optional="true"] { border-style: dashed; }
+
+  .node-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .node-type { font-size: 13px; font-weight: 500; color: var(--text); letter-spacing: -0.005em; }
+  .node-flag {
+    font-size: 10px;
+    color: var(--text-muted);
+    text-transform: lowercase;
+    letter-spacing: 0.04em;
+    border: 0.5px solid var(--border-strong);
+    border-radius: 4px;
+    padding: 2px 6px;
+    white-space: nowrap;
+  }
+
+  .node-desc { font-size: 12px; color: var(--text-muted); line-height: 1.45; }
+
+  .node-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: auto;
+    align-items: center;
+  }
+  .node-stat { font-size: 11px; color: var(--text-muted); display: inline-flex; align-items: center; gap: 4px; }
+  .node-stat::before { content: ''; width: 4px; height: 4px; border-radius: 50%; background: var(--text-muted); }
+
+  .node-step-chips { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+
+  .node-step-chip {
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--card-bg);
+    background: var(--text);
+    line-height: 1;
+    flex-shrink: 0;
+  }
+  .node-step-chip.is-create { background: var(--op-create); }
+  .node-step-chip.is-read { background: var(--op-read); }
+  .node-step-chip.is-update { background: var(--op-update); }
+  .node-step-chip.is-link { background: var(--op-link); }
+  .node-step-chip.is-active { transform: scale(1.15); box-shadow: 0 0 0 2px var(--card-bg), 0 0 0 3px var(--text); }
+
+  /* supporting entities */
+  .supporting {
+    margin-top: 24px;
+    padding-top: 18px;
+    border-top: 0.5px solid var(--border);
+  }
+  .supporting-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 12px;
+    padding: 0 4px;
+  }
+  .supporting-label { font-size: 11px; color: var(--text-muted); letter-spacing: 0.04em; }
+  .supporting-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 10px;
+  }
+  .support-node {
+    background: var(--card-bg);
+    border: 0.5px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px 12px 16px;
+    cursor: pointer;
+    text-align: left;
+    color: var(--text);
+    font-family: inherit;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    position: relative;
+    box-shadow: var(--node-shadow);
+    transition: border-color 150ms, box-shadow 150ms, transform 120ms, opacity 200ms;
+    min-height: 110px;
+  }
+  .support-node::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 12px;
+    bottom: 12px;
+    width: 3px;
+    border-radius: 0 2px 2px 0;
+  }
+  .support-node[data-color="account"]::before { background: var(--entity-account); }
+  .support-node[data-color="org"]::before { background: var(--entity-org); }
+  .support-node[data-color="store"]::before { background: var(--entity-store); }
+  .support-node[data-color="neutral"]::before { background: var(--entity-neutral); }
+  .support-node:hover { border-color: var(--border-strong); box-shadow: var(--node-shadow-hover); transform: translateY(-1px); }
+  .support-node.is-active { border-color: var(--text); box-shadow: 0 0 0 1px var(--text), var(--node-shadow-hover); }
+  .support-node.is-dim { opacity: 0.36; }
+  .support-name { font-size: 13px; font-weight: 500; }
+  .support-desc { font-size: 11px; color: var(--text-muted); line-height: 1.4; }
+
+  /* step rail */
+  .step-rail {
+    margin-top: 18px;
+    padding: 14px 4px 4px;
+    border-top: 0.5px solid var(--border);
+    display: none;
+  }
+  .step-rail.is-visible { display: block; }
+  .step-rail-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 12px;
+  }
+  .step-rail-label { font-size: 11px; color: var(--text-muted); letter-spacing: 0.04em; }
+  .step-rail-clear {
+    background: transparent;
+    border: 0.5px solid var(--border);
+    color: var(--text-muted);
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 150ms, color 150ms;
+  }
+  .step-rail-clear:hover { background: var(--hover-bg); color: var(--text); }
+  .step-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
+
+  .step-chip {
+    flex: 0 0 auto;
+    background: var(--card-bg);
+    border: 0.5px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px 10px 10px;
+    cursor: pointer;
+    font-family: inherit;
+    color: var(--text);
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: background 150ms, border-color 150ms, transform 120ms;
+    min-width: 220px;
+    max-width: 300px;
+  }
+  .step-chip:hover { background: var(--hover-bg); border-color: var(--border-strong); }
+  .step-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .step-chip.is-active { background: var(--text); color: var(--card-bg); border-color: var(--text); }
+
+  .step-chip-num {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: var(--canvas-bg);
+    border: 0.5px solid var(--border-strong);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 500;
+    flex-shrink: 0;
+    color: var(--text);
+  }
+  .step-chip.is-active .step-chip-num { background: var(--card-bg); color: var(--text); border-color: var(--card-bg); }
+  .step-chip-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .step-chip-title {
+    font-size: 12px; font-weight: 500; line-height: 1.3;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .step-chip-meta {
+    font-size: 10px; color: var(--text-muted); line-height: 1.3;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .step-chip.is-active .step-chip-meta { color: var(--card-bg); opacity: 0.7; }
+  .step-chip-dots { margin-left: auto; display: flex; gap: 3px; flex-shrink: 0; }
+  .step-chip-dot { width: 7px; height: 7px; border-radius: 2px; }
+  .step-chip-dot[data-color="account"] { background: var(--entity-account); }
+  .step-chip-dot[data-color="org"] { background: var(--entity-org); }
+  .step-chip-dot[data-color="district"] { background: var(--entity-district); }
+  .step-chip-dot[data-color="store"] { background: var(--entity-store); }
+  .step-chip-dot[data-color="neutral"] { background: var(--entity-neutral); }
+
+  /* entity badges */
+  .entity-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+    line-height: 1.4;
+    cursor: pointer;
+    border: none;
+    font-family: inherit;
+    transition: filter 150ms;
+  }
+  .entity-badge::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+  .entity-badge.no-link { cursor: default; }
+  .entity-badge:not(.no-link):hover { filter: brightness(0.95); }
+  [data-theme="dark"] .entity-badge:not(.no-link):hover { filter: brightness(1.15); }
+
+  .entity-badge[data-color="account"] { background: var(--entity-account-bg); color: var(--entity-account); }
+  .entity-badge[data-color="account"]::before { background: var(--entity-account); }
+  .entity-badge[data-color="org"] { background: var(--entity-org-bg); color: var(--entity-org); }
+  .entity-badge[data-color="org"]::before { background: var(--entity-org); }
+  .entity-badge[data-color="district"] { background: var(--entity-district-bg); color: var(--entity-district); }
+  .entity-badge[data-color="district"]::before { background: var(--entity-district); }
+  .entity-badge[data-color="store"] { background: var(--entity-store-bg); color: var(--entity-store); }
+  .entity-badge[data-color="store"]::before { background: var(--entity-store); }
+  .entity-badge[data-color="neutral"] { background: var(--entity-neutral-bg); color: var(--entity-neutral); }
+  .entity-badge[data-color="neutral"]::before { background: var(--entity-neutral); }
+
+  .op-pill {
+    font-size: 10px; font-weight: 500;
+    padding: 2px 7px;
+    border-radius: 4px;
+    text-transform: lowercase;
+    letter-spacing: 0.02em;
+  }
+  .op-pill.is-create { background: var(--op-create-bg); color: var(--op-create); }
+  .op-pill.is-read { background: var(--op-read-bg); color: var(--op-read); }
+  .op-pill.is-update { background: var(--op-update-bg); color: var(--op-update); }
+  .op-pill.is-link { background: var(--op-link-bg); color: var(--op-link); }
+
+  /* drawer */
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    background: var(--backdrop);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 240ms ease;
+    z-index: 90;
+  }
+  .backdrop.is-open { opacity: 1; pointer-events: auto; }
+
+  .drawer {
+    position: fixed;
+    top: 0; right: 0;
+    height: 100%;
+    width: 560px;
+    max-width: 92vw;
+    background: var(--card-bg);
+    border-left: 0.5px solid var(--border);
+    box-shadow: var(--drawer-shadow);
+    transform: translateX(100%);
+    transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1);
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+  }
+  .drawer.is-open { transform: translateX(0); }
+
+  .drawer-head {
+    padding: 24px 28px 20px;
+    border-bottom: 0.5px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    position: relative;
+  }
+  .drawer-eyebrow {
+    font-size: 11px; color: var(--text-muted);
+    letter-spacing: 0.04em;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .drawer-title {
+    font-size: 20px; font-weight: 500; line-height: 1.3;
+    padding-right: 36px; letter-spacing: -0.01em;
+  }
+  .drawer-sub { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+  .drawer-flag { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 6px; }
+
+  .drawer-close {
+    position: absolute;
+    top: 18px; right: 18px;
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    background: transparent;
+    border: 0.5px solid var(--border);
+    color: var(--text-muted);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 150ms, color 150ms;
+  }
+  .drawer-close:hover { background: var(--hover-bg); color: var(--text); }
+  .drawer-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .drawer-close::before, .drawer-close::after {
+    content: '';
+    position: absolute;
+    width: 12px;
+    height: 1px;
+    background: currentColor;
+  }
+  .drawer-close::before { transform: rotate(45deg); }
+  .drawer-close::after { transform: rotate(-45deg); }
+
+  .drawer-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px 28px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  .section-label {
+    font-size: 11px; color: var(--text-muted);
+    letter-spacing: 0.05em; margin-bottom: 12px;
+  }
+
+  .field-list { display: flex; flex-direction: column; gap: 0; }
+  .field-row {
+    display: grid;
+    grid-template-columns: minmax(110px, auto) 1fr;
+    gap: 14px;
+    align-items: baseline;
+    padding: 8px 0;
+    border-bottom: 0.5px dashed var(--border);
+    font-size: 12px;
+  }
+  .field-row:last-child { border-bottom: none; }
+  .field-name {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 12px;
+    background: var(--code-bg);
+    border: 0.5px solid var(--border);
+    border-radius: 4px;
+    padding: 2px 7px;
+    font-weight: 500;
+    color: var(--text);
+    text-align: left;
+    align-self: start;
+    width: fit-content;
+  }
+  .field-desc { color: var(--text-muted); line-height: 1.45; }
+
+  .bullet-list { display: flex; flex-direction: column; gap: 10px; }
+  .bullet {
+    display: flex; gap: 10px;
+    font-size: 13px; line-height: 1.5;
+    color: var(--text);
+  }
+  .bullet::before {
+    content: '';
+    width: 4px; height: 4px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    flex-shrink: 0;
+    margin-top: 9px;
+  }
+
+  .relation-list { display: flex; flex-direction: column; gap: 12px; }
+  .relation {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 13px;
+  }
+  .relation-arrow { color: var(--text-muted); font-family: ui-monospace, monospace; font-size: 12px; }
+  .relation-text { font-size: 12px; color: var(--text-muted); }
+  .relation-card {
+    font-size: 12px;
+    color: var(--text-muted);
+    flex: 1 1 100%;
+    margin-left: 24px;
+    margin-top: -4px;
+    line-height: 1.45;
+  }
+
+  /* db ops */
+  .db-ops { display: flex; flex-direction: column; gap: 14px; }
+  .db-op { display: flex; flex-direction: column; gap: 6px; }
+  .db-op-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .db-op-record {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 13px;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-word;
+    line-height: 1.55;
+  }
+  .atomic {
+    background: var(--code-bg);
+    border-radius: 10px;
+    padding: 14px 16px;
+    border: 0.5px dashed var(--border-strong);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .atomic-label {
+    font-size: 11px; color: var(--text-muted);
+    letter-spacing: 0.04em;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .atomic-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text); }
+
+  /* expand */
+  .expand-btn {
+    background: transparent;
+    border: 0.5px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 12px;
+    font-size: 12px;
+    color: var(--text-muted);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: background 150ms, color 150ms, border-color 150ms;
+  }
+  .expand-btn:hover { background: var(--hover-bg); color: var(--text); border-color: var(--border-strong); }
+  .expand-btn .chev {
+    width: 7px; height: 7px;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: rotate(45deg) translate(-1px, -1px);
+    transition: transform 150ms;
+  }
+  .expand-btn[aria-expanded="true"] .chev { transform: rotate(-135deg) translate(-1px, -1px); }
+  .sql-panel {
+    display: none;
+    margin-top: 14px;
+    background: var(--code-bg);
+    border: 0.5px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.65;
+    white-space: pre;
+    overflow-x: auto;
+    color: var(--text);
+  }
+  .sql-panel.is-open { display: block; }
+  .sql-kw { color: var(--accent); font-weight: 500; }
+  .sql-cm { color: var(--text-muted); font-style: italic; }
+
+  .step-list { display: flex; flex-direction: column; gap: 8px; }
+  .step-link {
+    background: var(--code-bg);
+    border: 0.5px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    cursor: pointer;
+    text-align: left;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: background 150ms, border-color 150ms;
+  }
+  .step-link:hover { background: var(--hover-bg); border-color: var(--border-strong); }
+  .step-link-num {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--card-bg);
+    border: 0.5px solid var(--border-strong);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 500;
+    flex-shrink: 0;
+  }
+  .step-link-title { flex: 1; font-weight: 500; }
+
+  .canvas-hint {
+    margin-top: 12px;
+    text-align: center;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  /* responsive */
+  @media (max-width: 1100px) {
+    .topbar { flex-direction: column; align-items: stretch; }
+    .topbar-right { justify-content: flex-end; }
+    .legend { min-width: 0; }
+  }
+  @media (max-width: 900px) {
+    .canvas-summary { display: none; }
+  }
+  @media (max-width: 768px) {
+    .page { padding: 20px 14px 56px; }
+    .canvas-wrap { padding: 16px 12px; border-radius: 12px; }
+    .drawer { width: 100%; max-width: 100%; }
+    .drawer-body { padding: 20px; }
+    .field-row { grid-template-columns: 1fr; gap: 4px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <div class="title-block">
+      <h1>MobileSentrix account hierarchy</h1>
+      <p>GitHub-style: Account is fully functional on its own. Organization is opt-in. Click any node for details. Pick a flow above to see how the model changes step by step.</p>
+    </div>
+    <div class="topbar-right">
+      <div class="legend" aria-label="Entity color legend">
+        <div class="legend-head">entities</div>
+        <div class="legend-list">
+          <div class="legend-row" data-entity="Account"><span class="legend-swatch"></span><span>Account</span></div>
+          <div class="legend-row" data-entity="Organization"><span class="legend-swatch"></span><span>Organization</span></div>
+          <div class="legend-row" data-entity="District"><span class="legend-swatch"></span><span>District</span></div>
+          <div class="legend-row" data-entity="Store"><span class="legend-swatch"></span><span>Store</span></div>
+          <div class="legend-row" data-entity="Neutral"><span class="legend-swatch"></span><span>Supporting</span></div>
+        </div>
+      </div>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle dark mode">
+        <span class="theme-icon" aria-hidden="true"></span>
+        <span id="themeLabel">Dark</span>
+      </button>
+    </div>
+  </header>
+
+  <nav class="flow-tabs" role="tablist" aria-label="Flow selector"></nav>
+
+  <main class="canvas-wrap" id="canvas">
+    <div class="canvas-header">
+      <div class="canvas-title" id="canvasTitle"></div>
+      <div class="canvas-summary" id="canvasSummary"></div>
+    </div>
+    <div class="tree-frame">
+      <div class="tree" id="tree" role="img" aria-label="Account hierarchy tree">
+        <svg class="tree-edges" id="treeEdges" viewBox="0 0 760 580" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+        <div class="tree-nodes" id="treeNodes"></div>
+      </div>
+    </div>
+    <div class="supporting">
+      <div class="supporting-head">
+        <span class="supporting-label">supporting entities</span>
+        <span class="supporting-label" style="opacity:0.7">click any to inspect</span>
+      </div>
+      <div class="supporting-grid" id="supportingGrid"></div>
+    </div>
+    <div class="step-rail" id="stepRail" aria-label="Flow steps">
+      <div class="step-rail-head">
+        <span class="step-rail-label" id="stepRailLabel">flow steps</span>
+        <button class="step-rail-clear" id="stepRailClear" type="button" hidden>Show all steps</button>
+      </div>
+      <div class="step-chips" id="stepChips"></div>
+    </div>
+    <div class="canvas-hint">Click any node for entity details. Click a step to focus the tree on that step. Press Esc to close the drawer.</div>
+  </main>
+</div>
+
+<div class="backdrop" id="backdrop" aria-hidden="true"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" aria-hidden="true" tabindex="-1">
+  <header class="drawer-head">
+    <div class="drawer-eyebrow" id="drawerEyebrow"></div>
+    <h2 class="drawer-title" id="drawerTitle"></h2>
+    <div class="drawer-sub" id="drawerSub"></div>
+    <div class="drawer-flag" id="drawerFlag"></div>
+    <button class="drawer-close" id="drawerClose" type="button" aria-label="Close details"></button>
+  </header>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<script>
+/* ============================================================
+   ENTITIES
+   First four are tree nodes. The rest are supporting entities
+   shown in a strip below the tree. Every entity has fields
+   (with descriptions), capabilities, and relations.
+   ============================================================ */
+
+const ENTITIES = {
+  Account: {
+    name: 'Account',
+    color: 'account',
+    placement: 'tree',
+    short: 'A user identity. Fully functional on its own.',
+    description: 'A single user identity. One person, one login. Fully functional on its own &mdash; can run a real business without ever creating an Organization.',
+    fields: [
+      { name: 'id', desc: 'unique identifier' },
+      { name: 'email', desc: 'primary contact, unique across system' },
+      { name: 'username', desc: 'display handle' },
+      { name: 'password_hash', desc: 'secure credentials' },
+      { name: 'avatar_url', desc: 'profile image' },
+      { name: 'mfa_enabled', desc: 'two-factor auth toggle' },
+      { name: 'created_at', desc: 'signup timestamp' },
+      { name: 'business_info_id', desc: 'nullable; populated when account operates as a business in solo mode (legal name, tax ID, billing address). Migrates to Organization on upgrade.' }
+    ],
+    capabilities: [
+      'Authenticate with email + password (and optional MFA)',
+      'Operate a single business (legal name, tax ID, credit line, discount tier) without ever creating an Organization',
+      'Own a personal Store directly in solo mode (UI calls it &ldquo;your shop&rdquo;)',
+      'Own an address book directly in solo mode',
+      'Belong to multiple Organizations via organization_memberships',
+      'Belong to multiple Stores via store_memberships',
+      'Hold different roles in different Orgs and different roles at different Stores',
+      'Place consumer orders with no business attribution (no business info filled in)',
+      'Receive invitations to join an Organization or Store',
+      'Switch between Organizations they have membership in',
+      'Upgrade to Organization mode &mdash; business info, address book, credit, discounts, and personal store all migrate up to the new Org'
+    ],
+    relations: [
+      { to: 'Organization', text: 'M:N via organization_memberships', card: 'Roles: primary_owner, owner, admin, accountant.' },
+      { to: 'Store', text: 'M:N via store_memberships', card: 'Roles: manager, staff, accountant.' },
+      { to: 'Organization', text: 'may be primary_owner_id', card: 'Exactly one Account per Organization holds this role.' },
+      { to: 'District', text: 'may be manager_account_id', card: 'A District may name one Account as its regional manager.' },
+      { to: 'Store', text: 'owns 1 in solo mode via owner_account_id', card: 'Null when the Store belongs to an Org.' },
+      { to: 'Order', text: 'places orders directly', card: 'Consumer orders when no business context exists.' },
+      { to: 'BusinessInfo', text: 'has 0..1 in solo mode', card: 'Null after upgrade to Org.' },
+      { to: 'Address', text: 'owns via addresses.owner_type=account', card: 'Personal address book in solo mode.' }
+    ]
+  },
+
+  Organization: {
+    name: 'Organization',
+    color: 'org',
+    placement: 'tree',
+    short: 'A business entity. Opt-in.',
+    description: 'A business entity. Opt-in. Created when an Account needs multiple logins or multiple stores. Holds business info, credit, discounts, and the address book at the org level.',
+    fields: [
+      { name: 'id', desc: 'unique identifier' },
+      { name: 'legal_name', desc: 'registered business name' },
+      { name: 'billing_address_id', desc: 'FK to addresses table' },
+      { name: 'tax_id', desc: 'primary tax ID for the business' },
+      { name: 'primary_owner_id', desc: 'FK to Account, exactly one' },
+      { name: 'discount_tier', desc: 'negotiated wholesale pricing (percentage or tier name)' },
+      { name: 'credit_line_id', desc: 'FK to credit_lines table' },
+      { name: 'default_tax_profile_id', desc: 'FK to tax_profiles table' },
+      { name: 'created_at', desc: 'when the org was created (often the upgrade date)' },
+      { name: 'closed_at', desc: 'soft-delete timestamp; never hard-deleted' }
+    ],
+    capabilities: [
+      'Own one or more Stores (a chain) and optionally group them into Districts',
+      'Hold the negotiated discount tier that applies to all child Stores',
+      'Hold the credit line, allocated out to Stores by Owner/Admin',
+      'Hold the default tax profile (Stores in same state inherit; different state requires Store-level override)',
+      'Hold the org-level address book shared across all Stores',
+      'Members invited by email; roles assigned at Org and/or Store scope',
+      'Owner has transfer rights for primary ownership (with acceptance from new Owner)',
+      'Can be closed but never deleted &mdash; order history preserved forever'
+    ],
+    relations: [
+      { to: 'Account', text: 'M:N via organization_memberships', card: 'Owners, admins, and org-scoped accountants.' },
+      { to: 'Account', text: '1 primary_owner_id (exactly one)', card: 'The single Account responsible for the Org.' },
+      { to: 'Store', text: '1:N (required, at least one to order)', card: 'Stores cannot exist without an owner &mdash; either an Account in solo mode or an Organization in org mode.' },
+      { to: 'District', text: '0..N (optional)', card: 'Most Organizations skip Districts entirely.' },
+      { to: 'CreditLine', text: 'has exactly one', card: 'Sliced into per-Store allocations.' },
+      { to: 'TaxProfile', text: 'has one default', card: 'Inherited by Stores in the same state.' },
+      { to: 'Address', text: 'owns the org-level address book', card: 'Polymorphic via addresses.owner_type=org.' },
+      { to: 'BusinessInfo', text: 'holds info migrated up on upgrade', card: 'Polymorphic via owner_type=org.' }
+    ]
+  },
+
+  District: {
+    name: 'District',
+    color: 'district',
+    placement: 'tree',
+    optional: true,
+    short: 'Optional regional grouping.',
+    description: 'Optional regional grouping under an Organization. Used by large multi-region chains. Most orgs skip this entirely.',
+    fields: [
+      { name: 'id', desc: 'unique identifier' },
+      { name: 'organization_id', desc: 'FK to parent Org' },
+      { name: 'name', desc: 'e.g. &ldquo;Northeast region&rdquo;' },
+      { name: 'manager_account_id', desc: 'nullable FK to the Account managing this district' }
+    ],
+    capabilities: [
+      'Group a subset of Stores under a regional manager',
+      'District managers see and act across only their assigned Stores',
+      'Skipped entirely by 95% of customers &mdash; completely opt-in',
+      'Can be added later without restructuring existing Stores',
+      'A Store can belong to zero or one District (nullable district_id on Store)'
+    ],
+    relations: [
+      { to: 'Organization', text: 'belongs to exactly one', card: 'Districts always live under one Org.' },
+      { to: 'Store', text: '1:N via store.district_id', card: 'Optional grouping on each Store.' },
+      { to: 'Account', text: 'may name one as manager_account_id', card: 'Defines who manages this region.' }
+    ]
+  },
+
+  Store: {
+    name: 'Store',
+    color: 'store',
+    placement: 'tree',
+    short: 'A physical shop location.',
+    description: 'A physical shop location. Always exists in the data model &mdash; owned by an Account in solo mode or an Organization in org mode. Where orders ship and staff work.',
+    fields: [
+      { name: 'id', desc: 'unique identifier' },
+      { name: 'owner_account_id', desc: 'nullable FK; populated when Store is owned by an Account in solo mode' },
+      { name: 'organization_id', desc: 'nullable FK; populated when Store is owned by an Org' },
+      { name: 'district_id', desc: 'nullable FK to District (only for org-mode Stores in a District)' },
+      { name: 'store_name', desc: 'display name' },
+      { name: 'physical_address_id', desc: 'FK to addresses table' },
+      { name: 'state', desc: 'drives tax jurisdiction logic' },
+      { name: 'phone', desc: 'store contact number' },
+      { name: 'tax_profile_id', desc: 'nullable; only set when Store needs its own tax ID (different state from Org)' },
+      { name: 'credit_allocation_id', desc: 'FK to credit_allocations table; populated for both solo (single allocation = full line) and org Stores' },
+      { name: 'store_credit_balance', desc: 'running balance from returns and refunds, spendable only at this Store' },
+      { name: 'shipping_defaults', desc: 'JSON of per-store ship preferences' },
+      { name: 'closed_at', desc: 'soft-delete; orders preserved' }
+    ],
+    capabilities: [
+      'Place orders attributed to the Store (and inherited Org if applicable)',
+      'See only its own orders &mdash; sister stores in the same Org cannot see each other&rsquo;s orders',
+      'Hold its own tax ID when in a different state from its Org',
+      'Receive an auto-allocated slice of credit, adjustable by Owner/Admin',
+      'Maintain its own staff roster scoped to this Store only',
+      'Hold its own store credit balance from returns and refunds (not shared with sister stores)',
+      'Inherit discount and tax defaults from parent (Account in solo mode, Org in org mode)',
+      'Move from Account ownership to Org ownership during upgrade (atomic)'
+    ],
+    relations: [
+      { to: 'Account', text: 'owned by 1 in solo mode (owner_account_id)', card: 'Exclusive with organization_id.' },
+      { to: 'Organization', text: 'owned by 1 in org mode (organization_id)', card: 'Exclusive with owner_account_id.' },
+      { to: 'District', text: 'may belong to 1 (district_id)', card: 'Optional grouping.' },
+      { to: 'Account', text: 'M:N via store_memberships', card: 'Managers, staff, and store-scoped accountants.' },
+      { to: 'Order', text: '1:N', card: 'Orders are private to this Store. Only Store members and Org admins see them.' },
+      { to: 'CreditAllocation', text: 'has one slice', card: 'Of the parent&rsquo;s credit line.' },
+      { to: 'TaxProfile', text: 'may have its own override', card: 'Otherwise inherits parent&rsquo;s.' },
+      { to: 'Address', text: 'owns store-specific addresses', card: 'Polymorphic via addresses.owner_type=store.' }
+    ]
+  },
+
+  BusinessInfo: {
+    name: 'BusinessInfo',
+    color: 'account',
+    placement: 'support',
+    short: 'Business attributes &mdash; legal name, tax ID, billing.',
+    description: 'A bundle of business attributes &mdash; legal name, tax ID, billing address. Lives on Account in solo mode, migrates to Organization on upgrade.',
+    fields: [
+      { name: 'id', desc: 'unique identifier' },
+      { name: 'legal_name', desc: 'registered business name' },
+      { name: 'tax_id', desc: 'primary tax ID' },
+      { name: 'billing_address_id', desc: 'FK to addresses' },
+      { name: 'dba_name', desc: '&ldquo;doing business as&rdquo; alias if different from legal name' },
+      { name: 'business_type', desc: 'sole prop, LLC, corp, etc.' }
+    ],
+    capabilities: [
+      'Attach to Account when operating as a solo business',
+      'Migrate to Organization on upgrade (single atomic move)',
+      'Be left null on Account for pure consumer accounts (no business)'
+    ],
+    relations: [
+      { to: 'Account', text: 'attached via owner_type=account', card: 'Solo mode.' },
+      { to: 'Organization', text: 'attached via owner_type=org', card: 'After upgrade.' }
+    ]
+  },
+
+  CreditLine: {
+    name: 'CreditLine',
+    color: 'org',
+    placement: 'support',
+    short: 'Total credit ceiling and net terms.',
+    description: 'The total credit ceiling and net terms agreement. Lives on the parent (Account in solo mode, Org in org mode). Split into per-Store allocations.',
+    fields: [
+      { name: 'id', desc: 'unique identifier' },
+      { name: 'owner_type', desc: '&lsquo;account&rsquo; or &lsquo;org&rsquo;' },
+      { name: 'owner_id', desc: 'polymorphic owner reference' },
+      { name: 'total_limit', desc: 'total credit ceiling' },
+      { name: 'unallocated', desc: 'pool not yet assigned to a Store (always 0 in solo mode)' },
+      { name: 'net_terms', desc: 'Net 30, Net 45, Net 60, etc.' },
+      { name: 'approved_at', desc: 'when MobileSentrix approved this line' }
+    ],
+    capabilities: [
+      'Hold the org-wide (or account-wide) credit ceiling',
+      'Split into per-Store allocations (one in solo mode, many in org mode)',
+      'Be rebalanced by Owner/Admin (move credit between Stores or back to unallocated)'
+    ],
+    relations: [
+      { to: 'Account', text: 'owned by 1 in solo mode', card: 'owner_type=account.' },
+      { to: 'Organization', text: 'owned by 1 in org mode', card: 'owner_type=org.' },
+      { to: 'CreditAllocation', text: '1:N', card: 'Sliced across stores.' }
+    ]
+  },
+
+  CreditAllocation: {
+    name: 'CreditAllocation',
+    color: 'org',
+    placement: 'support',
+    short: 'A Store&rsquo;s slice of the parent credit line.',
+    description: 'A Store&rsquo;s slice of the parent&rsquo;s credit line. What the Store actually draws from when ordering on terms.',
+    fields: [
+      { name: 'id', desc: 'unique identifier' },
+      { name: 'credit_line_id', desc: 'FK to parent line' },
+      { name: 'store_id', desc: 'FK to Store' },
+      { name: 'allocated_limit', desc: 'how much this Store can draw' },
+      { name: 'current_balance', desc: 'currently outstanding amount' }
+    ],
+    capabilities: [
+      'Cap how much a Store can spend on net terms before requiring payment',
+      'Be adjusted by Owner/Admin (org mode) or Account owner (solo mode)',
+      'Auto-allocate full line in solo mode (single Store gets 100%)',
+      'Return to unallocated pool when a Store is closed'
+    ],
+    relations: [
+      { to: 'CreditLine', text: 'belongs to 1', card: '' },
+      { to: 'Store', text: 'belongs to 1', card: '' }
+    ]
+  },
+
+  TaxProfile: {
+    name: 'TaxProfile',
+    color: 'neutral',
+    placement: 'support',
+    short: 'Tax ID and exemption, scoped to Org or Store.',
+    description: 'A tax ID and exemption status, scoped to either an Org (default) or a Store (override for different states).',
+    fields: [
+      { name: 'id', desc: 'unique identifier' },
+      { name: 'scope_type', desc: '&lsquo;org&rsquo; or &lsquo;store&rsquo;' },
+      { name: 'scope_id', desc: 'polymorphic owner reference' },
+      { name: 'tax_id', desc: 'registered tax ID for this jurisdiction' },
+      { name: 'state', desc: 'state this profile applies to' },
+      { name: 'exempt', desc: 'whether this profile carries tax-exempt status' },
+      { name: 'cert_url', desc: 'uploaded exemption certificate' },
+      { name: 'expires_at', desc: 'cert expiration date' }
+    ],
+    capabilities: [
+      'Default at Org level, applies to all Stores in same state',
+      'Override at Store level when Store is in a different state',
+      'Carry tax-exempt status with uploaded certificate',
+      'Lookup logic: Store first, fall back to Org'
+    ],
+    relations: [
+      { to: 'Organization', text: 'attached via scope_type=org', card: 'Default profile.' },
+      { to: 'Store', text: 'attached via scope_type=store', card: 'Override profile.' }
+    ]
+  },
+
+  Address: {
+    name: 'Address',
+    color: 'neutral',
+    placement: 'support',
+    short: 'Polymorphic &mdash; owned by Account, Org, or Store.',
+    description: 'A physical address. Polymorphic &mdash; owned by Account, Org, or Store. Used as shipping, billing, or tax addresses.',
+    fields: [
+      { name: 'id', desc: 'unique identifier' },
+      { name: 'owner_type', desc: '&lsquo;account&rsquo;, &lsquo;org&rsquo;, or &lsquo;store&rsquo;' },
+      { name: 'owner_id', desc: 'polymorphic owner reference' },
+      { name: 'street1, street2, city, state, zip, country', desc: 'physical address fields' },
+      { name: 'is_default_shipping', desc: 'boolean flag' },
+      { name: 'is_default_billing', desc: 'boolean flag' },
+      { name: 'is_tax_address', desc: 'boolean flag' },
+      { name: 'label', desc: 'user-friendly name like &ldquo;warehouse&rdquo; or &ldquo;main store&rdquo;' },
+      { name: 'deleted_at', desc: 'soft delete; orders snapshot the address at order time' }
+    ],
+    capabilities: [
+      'Be owned by Account in solo mode (personal address book)',
+      'Be owned by Org in org mode (shared address book across all Stores)',
+      'Be owned by Store directly (store-specific addresses)',
+      'Migrate from Account to Org on upgrade (UPDATE owner_type and owner_id)',
+      'Be snapshotted onto Orders so historical orders survive address deletion',
+      'Be soft-deleted (never hard-deleted) to preserve order history references'
+    ],
+    relations: [
+      { to: 'Account', text: 'owner_type=account', card: 'Personal address book.' },
+      { to: 'Organization', text: 'owner_type=org', card: 'Org address book shared across stores.' },
+      { to: 'Store', text: 'owner_type=store', card: 'Store-specific addresses.' },
+      { to: 'Order', text: 'snapshotted at order time', card: 'Orders copy addresses into their own fields.' }
+    ]
+  },
+
+  Order: {
+    name: 'Order',
+    color: 'neutral',
+    placement: 'support',
+    short: 'A purchase. Tied to an Account; optionally Store and Org.',
+    description: 'A purchase. Tied to whoever placed it and (optionally) the Store and Org context.',
+    fields: [
+      { name: 'id', desc: 'unique identifier' },
+      { name: 'placed_by_account_id', desc: 'Account that placed the order' },
+      { name: 'store_id', desc: 'nullable; null only for pure consumer orders with no business attribution' },
+      { name: 'organization_id', desc: 'nullable; populated when Store has an Org parent (denormalized for fast queries)' },
+      { name: 'shipping_address_snapshot', desc: 'copied from address book at order time' },
+      { name: 'billing_address_snapshot', desc: 'copied from address book at order time' },
+      { name: 'subtotal', desc: 'line-item subtotal' },
+      { name: 'tax', desc: 'computed tax' },
+      { name: 'total', desc: 'subtotal + tax + fees' },
+      { name: 'payment_method', desc: 'credit card, net terms, store credit' },
+      { name: 'placed_at', desc: 'order timestamp' }
+    ],
+    capabilities: [
+      'Be placed by an Account directly (consumer mode, no business)',
+      'Be placed by an Account on behalf of a Store (solo or org mode)',
+      'Be visible only to its Store&rsquo;s members and Org admins (org mode privacy)',
+      'Be paid via credit card, net terms (drawing from credit allocation), or store credit',
+      'Carry an immutable address snapshot so deletes don&rsquo;t break history'
+    ],
+    relations: [
+      { to: 'Account', text: 'placed by exactly one', card: '' },
+      { to: 'Store', text: 'may belong to 1', card: 'Null for consumer orders.' },
+      { to: 'Organization', text: 'may reference 1 (denormalized)', card: 'Null for consumer and solo Account orders.' }
+    ]
+  },
+
+  Invitation: {
+    name: 'Invitation',
+    color: 'neutral',
+    placement: 'support',
+    short: 'Emailed offer to join an Org or Store.',
+    description: 'An emailed offer to join an Organization or a specific Store. Becomes a membership when accepted.',
+    fields: [
+      { name: 'id', desc: 'unique identifier' },
+      { name: 'organization_id', desc: 'FK to Org doing the inviting' },
+      { name: 'store_id', desc: 'nullable; populated for store-scoped invites' },
+      { name: 'email', desc: 'recipient email (may or may not match an existing Account)' },
+      { name: 'role', desc: 'role to assign on accept' },
+      { name: 'scope', desc: '&lsquo;org&rsquo; or &lsquo;store&rsquo;' },
+      { name: 'token', desc: 'unique URL token' },
+      { name: 'invited_by_account_id', desc: 'who sent it' },
+      { name: 'expires_at', desc: 'invite expiration' },
+      { name: 'accepted_at', desc: 'when accepted (null until then)' },
+      { name: 'declined_at', desc: 'when declined (null otherwise)' }
+    ],
+    capabilities: [
+      'Be sent by Org Owner or Admin',
+      'Be accepted by an existing Account or trigger Account creation for a new email',
+      'Create either an organization_membership or store_membership on accept',
+      'Expire if not acted on',
+      'Be revoked by the inviter before acceptance'
+    ],
+    relations: [
+      { to: 'Organization', text: 'sent by 1', card: '' },
+      { to: 'Store', text: 'may target 1', card: 'Store-scoped invites.' },
+      { to: 'Account', text: 'invited_by_account_id; creates membership on accept', card: '' }
+    ]
+  }
+};
+
+const SUPPORT_ORDER = ['BusinessInfo', 'CreditLine', 'CreditAllocation', 'TaxProfile', 'Address', 'Order', 'Invitation'];
+
+/* ============================================================
+   TREE LAYOUT (760x580 canvas)
+   ============================================================ */
+
+const NODE_LAYOUT = {
+  Account: { left: 60, top: 120, width: 220, height: 140 },
+  Organization: { left: 480, top: 60, width: 240, height: 130 },
+  District: { left: 480, top: 230, width: 240, height: 110 },
+  Store: { left: 480, top: 410, width: 240, height: 140 }
+};
+
+const EDGES = [
+  { id: 'acc-org', from: 'Account', to: 'Organization', d: 'M 280 160 C 380 160 400 110 480 110', label: 'memberships', labelX: 380, labelY: 130, labelW: 84 },
+  { id: 'acc-store', from: 'Account', to: 'Store', d: 'M 280 220 C 380 220 380 480 480 480', label: 'owns / staff', labelX: 380, labelY: 360, labelW: 86, dashed: true },
+  { id: 'org-dist', from: 'Organization', to: 'District', d: 'M 600 190 L 600 230', label: 'optional', labelX: 600, labelY: 210, labelW: 60 },
+  { id: 'org-store', from: 'Organization', to: 'Store', d: 'M 720 130 C 790 250 790 400 720 460', label: 'owns', labelX: 800, labelY: 295, labelW: 50 },
+  { id: 'dist-store', from: 'District', to: 'Store', d: 'M 600 340 L 600 410', label: 'groups', labelX: 600, labelY: 375, labelW: 54 }
+];
+
+/* ============================================================
+   FLOWS (12 + steady state)
+   Each step lists touches against entities.
+   Op types: create, read, update, link.
+   ============================================================ */
+
+const FLOWS = {
+  steady: {
+    id: 'steady', name: 'Steady state', note: 'no flow overlay',
+    summary: 'The hierarchy at rest. Account is fully functional alone; Organization is opt-in; District is rare; Store always exists in the model. Click any node to inspect it.',
+    steps: []
+  },
+
+  consumerSignup: {
+    id: 'consumerSignup', name: 'Consumer signup', note: 'Account only',
+    summary: 'A person with no business signs up. Lightest possible footprint: only the Account row is created. business_info_id is null. No Org, no Store.',
+    steps: [
+      { title: 'Submits email, password, name', meta: 'public signup',
+        touches: [{ entity: 'Account', op: 'read', record: 'select id from accounts\nwhere email = $email\n// uniqueness check' }] },
+      { title: 'Account created with no business info', meta: 'on form submit',
+        touches: [{ entity: 'Account', op: 'create', record: 'Account {\n  email, username, password_hash,\n  mfa_enabled: false,\n  business_info_id: null\n}' }],
+        sql: [
+          ['kw', 'INSERT INTO'], [' ', ' accounts (email, username, password_hash, business_info_id, created_at)\n'],
+          ['kw', 'VALUES'], [' ', ' ($1, $2, $3, NULL, NOW()) '], ['kw', 'RETURNING'], [' ', ' id;']
+        ]
+      },
+      { title: 'Redirected to product browsing', meta: 'no business context',
+        touches: [{ entity: 'Account', op: 'read', record: 'session = <account.id>\n// no Stores or memberships hydrated' }] }
+    ]
+  },
+
+  consumerOrder: {
+    id: 'consumerOrder', name: 'Consumer order', note: 'no Store, no Org',
+    summary: 'A consumer Account places an order. Order has null store_id and null organization_id &mdash; the only flow where this is the case.',
+    steps: [
+      { title: 'Adds items to cart', meta: 'session loaded',
+        touches: [{ entity: 'Account', op: 'read', record: 'session.account_id\n// no business context' }] },
+      { title: 'Enters shipping address at checkout', meta: 'creates first address',
+        touches: [
+          { entity: 'Account', op: 'read', record: 'session.account_id' },
+          { entity: 'Address', op: 'create', record: 'Address {\n  owner_type: "account",\n  owner_id: <account.id>,\n  street1, city, state, zip,\n  is_default_shipping: true\n}' }
+        ]
+      },
+      { title: 'Submits payment, order recorded', meta: 'no Store, no Org',
+        touches: [
+          { entity: 'Address', op: 'read', record: 'fetch shipping address\n// to snapshot onto Order' },
+          { entity: 'Order', op: 'create', record: 'Order {\n  placed_by_account_id: <account.id>,\n  store_id: null,\n  organization_id: null,\n  shipping_address_snapshot: <copied>,\n  total, placed_at\n}' }
+        ],
+        sql: [
+          ['cm', "-- consumer orders carry null Store and Org\n"],
+          ['kw', 'INSERT INTO'], [' ', ' orders (placed_by_account_id, store_id, organization_id, shipping_address_snapshot, total, placed_at)\n'],
+          ['kw', 'VALUES'], [' ', ' ($1, NULL, NULL, $snapshot, $total, NOW());']
+        ]
+      }
+    ]
+  },
+
+  soloSignup: {
+    id: 'soloSignup', name: 'Solo business signup', note: 'default path',
+    summary: 'Someone runs a real shop but doesn&rsquo;t need multiple logins or stores. Account, BusinessInfo, Address, Store, CreditLine, and CreditAllocation all created. UI calls the Store &ldquo;your shop&rdquo; &mdash; the user never sees the words Org or Store.',
+    steps: [
+      { title: 'Account created via signup', meta: 'public signup',
+        touches: [{ entity: 'Account', op: 'create', record: 'Account {\n  email, username, password_hash,\n  business_info_id: null\n  // populated in a later step\n}' }] },
+      { title: 'Clicks &ldquo;Set up my shop&rdquo;', meta: 'in onboarding',
+        touches: [{ entity: 'Account', op: 'read', record: 'session.account_id' }] },
+      { title: 'Fills shop form: name, address, phone, state, optional tax ID, legal name', meta: 'single screen',
+        touches: [{ entity: 'Account', op: 'read', record: '// form rendered\n// no writes until submit' }] },
+      {
+        title: 'Atomic transaction creates the whole solo footprint', meta: 'invisible to the user',
+        atomic: true,
+        touches: [
+          { entity: 'BusinessInfo', op: 'create', record: 'BusinessInfo {\n  legal_name, tax_id, billing_address_id\n}\n// linked back to Account next' },
+          { entity: 'Account', op: 'update', record: 'accounts.business_info_id = <bi.id>' },
+          { entity: 'Address', op: 'create', record: 'Address {\n  owner_type: "account",\n  owner_id: <account.id>,\n  street1, city, state, zip\n}' },
+          { entity: 'Store', op: 'create', record: 'Store {\n  owner_account_id: <account.id>,\n  organization_id: null,\n  store_name, physical_address_id,\n  state, phone\n}' },
+          { entity: 'CreditLine', op: 'create', record: 'CreditLine {\n  owner_type: "account",\n  owner_id: <account.id>,\n  total_limit: 0,\n  net_terms: 30,\n  approved_at: null  // pending\n}' },
+          { entity: 'CreditAllocation', op: 'create', record: 'CreditAllocation {\n  credit_line_id, store_id,\n  allocated_limit: 0,\n  current_balance: 0\n}\n// 100% of the line goes to the one store' },
+          { entity: 'TaxProfile', op: 'create', record: 'TaxProfile {\n  scope_type: "org" or "account",\n  scope_id: <account.id>,\n  tax_id, state\n}\n// only if user provided a tax ID' }
+        ],
+        sql: [
+          ['kw', 'BEGIN'], [' ', ';\n'],
+          ['kw', '  INSERT INTO'], [' ', ' business_info (legal_name, tax_id, billing_address_id)\n'],
+          ['kw', '    VALUES'], [' ', ' ($1, $2, $3) '], ['kw', 'RETURNING'], [' ', ' id INTO @bi;\n\n'],
+          ['kw', '  UPDATE'], [' ', ' accounts '], ['kw', 'SET'], [' ', ' business_info_id = @bi '], ['kw', 'WHERE'], [' ', ' id = $account;\n\n'],
+          ['kw', '  INSERT INTO'], [' ', ' addresses (owner_type, owner_id, street1, city, state, zip)\n'],
+          ['kw', '    VALUES'], [' ', ' ('], ['kw', "'account'"], [' ', ', $account, $a1, $city, $state, $zip);\n\n'],
+          ['kw', '  INSERT INTO'], [' ', ' stores (owner_account_id, organization_id, store_name, physical_address_id, state)\n'],
+          ['kw', '    VALUES'], [' ', ' ($account, NULL, $name, $addr_id, $state) '], ['kw', 'RETURNING'], [' ', ' id INTO @store;\n\n'],
+          ['kw', '  INSERT INTO'], [' ', ' credit_lines (owner_type, owner_id, total_limit, net_terms)\n'],
+          ['kw', '    VALUES'], [' ', ' ('], ['kw', "'account'"], [' ', ', $account, 0, 30) '], ['kw', 'RETURNING'], [' ', ' id INTO @cl;\n\n'],
+          ['kw', '  INSERT INTO'], [' ', ' credit_allocations (credit_line_id, store_id, allocated_limit, current_balance)\n'],
+          ['kw', '    VALUES'], [' ', ' (@cl, @store, 0, 0);\n'],
+          ['kw', 'COMMIT'], [' ', ';']
+        ]
+      },
+      { title: 'Lands in dashboard &mdash; UI calls the Store &ldquo;your shop&rdquo;', meta: 'no Org/Store words shown',
+        touches: [
+          { entity: 'Store', op: 'read', record: '// rendered as "your shop"' },
+          { entity: 'Account', op: 'read', record: '// solo mode detected via\n// owner_account_id on Store' }
+        ]
+      }
+    ]
+  },
+
+  soloOrder: {
+    id: 'soloOrder', name: 'Solo business places order', note: 'Account-owned Store',
+    summary: 'The solo business owner orders parts. Order has store_id but null organization_id. This is what most B2B orders look like in solo mode.',
+    steps: [
+      { title: 'Logs in, browses, adds to cart', meta: 'auth + cart',
+        touches: [
+          { entity: 'Account', op: 'read', record: 'session.account_id' },
+          { entity: 'Store', op: 'read', record: '// resolve owned store via\n// stores.owner_account_id' }
+        ]
+      },
+      { title: 'Default shipping address pulled from Account address book', meta: 'at checkout',
+        touches: [{ entity: 'Address', op: 'read', record: 'where owner_type=account\nand owner_id=<account.id>\nand is_default_shipping=true' }] },
+      { title: 'Discount tier read from BusinessInfo', meta: 'pricing applied',
+        touches: [{ entity: 'BusinessInfo', op: 'read', record: '// pricing pulled via\n// account.business_info_id' }] },
+      { title: 'Tax computed from TaxProfile if present', meta: 'else standard rate by state',
+        touches: [{ entity: 'TaxProfile', op: 'read', record: 'where scope_type IN (account|org)\nand scope_id=<account.id>\n// fall back to standard if null' }] },
+      { title: 'Net terms? CreditAllocation balance checked and incremented', meta: 'only on net-terms checkout',
+        touches: [
+          { entity: 'CreditAllocation', op: 'read', record: 'allocated_limit, current_balance' },
+          { entity: 'CreditAllocation', op: 'update', record: 'current_balance += total' }
+        ]
+      },
+      { title: 'Order created with store_id, null organization_id', meta: 'address snapshotted',
+        touches: [{ entity: 'Order', op: 'create', record: 'Order {\n  placed_by_account_id: <account.id>,\n  store_id: <store.id>,\n  organization_id: null,\n  shipping_address_snapshot: <copied>,\n  payment_method, total, placed_at\n}' }]
+      }
+    ]
+  },
+
+  upgrade: {
+    id: 'upgrade', name: 'Solo upgrades to Org', note: 'most complex flow',
+    summary: 'A solo business grows and needs a second store or a second login. Everything attached to the Account migrates up to a new Organization in one atomic transaction. Order history is preserved.',
+    steps: [
+      { title: 'Clicks &ldquo;Upgrade to Organization&rdquo;', meta: 'triggered by add-store, invite, or proactive',
+        touches: [
+          { entity: 'Account', op: 'read', record: 'session.account_id' },
+          { entity: 'Store', op: 'read', record: 'where owner_account_id=<account.id>' },
+          { entity: 'BusinessInfo', op: 'read', record: 'via account.business_info_id' }
+        ]
+      },
+      { title: 'Confirmation screen explains the migration', meta: 'shows what will move',
+        touches: [{ entity: 'Account', op: 'read', record: '// preview of what migrates' }] },
+      {
+        title: 'Atomic transaction: everything moves up to the new Org', meta: 'single transaction, all-or-nothing',
+        atomic: true,
+        touches: [
+          { entity: 'Organization', op: 'create', record: 'Organization {\n  legal_name: <from BusinessInfo>,\n  primary_owner_id: <account.id>,\n  billing_address_id, tax_id, ...\n}' },
+          { entity: 'BusinessInfo', op: 'update', record: 'business_info.owner_type = "org"\nbusiness_info.owner_id = <new org.id>' },
+          { entity: 'Address', op: 'update', record: '// bulk update\nUPDATE addresses\nSET owner_type="org", owner_id=<org.id>\nWHERE owner_type="account"\nAND owner_id=<account.id>' },
+          { entity: 'CreditLine', op: 'update', record: 'credit_lines.owner_type = "org"\ncredit_lines.owner_id = <org.id>' },
+          { entity: 'TaxProfile', op: 'update', record: 'tax_profiles.scope_type = "org"\ntax_profiles.scope_id = <org.id>' },
+          { entity: 'Store', op: 'update', record: 'stores.owner_account_id = NULL\nstores.organization_id = <org.id>' },
+          { entity: 'Account', op: 'link', record: 'organization_membership {\n  account_id, organization_id,\n  role: "primary_owner",\n  accepted_at: now()\n}' },
+          { entity: 'Order', op: 'update', record: '// bulk backfill denormalized field\nUPDATE orders\nSET organization_id=<org.id>\nWHERE store_id IN (\n  SELECT id FROM stores\n  WHERE organization_id=<org.id>\n)' },
+          { entity: 'Account', op: 'update', record: 'accounts.business_info_id = NULL\n// it now lives on the Org' }
+        ],
+        sql: [
+          ['kw', 'BEGIN'], [' ', ';\n'],
+          ['cm', "  -- 1. create the Organization\n"],
+          ['kw', '  INSERT INTO'], [' ', ' organizations (legal_name, primary_owner_id, billing_address_id, tax_id)\n'],
+          ['kw', '    SELECT'], [' ', ' bi.legal_name, $account, bi.billing_address_id, bi.tax_id\n'],
+          ['kw', '    FROM'], [' ', ' business_info bi '], ['kw', 'WHERE'], [' ', ' bi.id = (\n'],
+          ['kw', '      SELECT'], [' ', ' business_info_id '], ['kw', 'FROM'], [' ', ' accounts '], ['kw', 'WHERE'], [' ', ' id = $account)\n'],
+          ['kw', '    RETURNING'], [' ', ' id '], ['kw', 'INTO'], [' ', ' @org;\n\n'],
+          ['cm', "  -- 2. point BusinessInfo at the Org\n"],
+          ['kw', '  UPDATE'], [' ', ' business_info '], ['kw', 'SET'], [' ', ' owner_type='], ['kw', "'org'"], [' ', ', owner_id=@org\n'],
+          ['kw', '  WHERE'], [' ', ' owner_type='], ['kw', "'account'"], [' ', ' '], ['kw', 'AND'], [' ', ' owner_id=$account;\n\n'],
+          ['cm', "  -- 3. migrate addresses\n"],
+          ['kw', '  UPDATE'], [' ', ' addresses '], ['kw', 'SET'], [' ', ' owner_type='], ['kw', "'org'"], [' ', ', owner_id=@org\n'],
+          ['kw', '  WHERE'], [' ', ' owner_type='], ['kw', "'account'"], [' ', ' '], ['kw', 'AND'], [' ', ' owner_id=$account;\n\n'],
+          ['cm', "  -- 4. credit line and tax profile change scope\n"],
+          ['kw', '  UPDATE'], [' ', ' credit_lines '], ['kw', 'SET'], [' ', ' owner_type='], ['kw', "'org'"], [' ', ', owner_id=@org\n'],
+          ['kw', '  WHERE'], [' ', ' owner_type='], ['kw', "'account'"], [' ', ' '], ['kw', 'AND'], [' ', ' owner_id=$account;\n\n'],
+          ['kw', '  UPDATE'], [' ', ' tax_profiles '], ['kw', 'SET'], [' ', ' scope_type='], ['kw', "'org'"], [' ', ', scope_id=@org\n'],
+          ['kw', '  WHERE'], [' ', ' scope_type='], ['kw', "'account'"], [' ', ' '], ['kw', 'AND'], [' ', ' scope_id=$account;\n\n'],
+          ['cm', "  -- 5. reparent Store from Account to Org\n"],
+          ['kw', '  UPDATE'], [' ', ' stores '], ['kw', 'SET'], [' ', ' owner_account_id=NULL, organization_id=@org\n'],
+          ['kw', '  WHERE'], [' ', ' owner_account_id=$account;\n\n'],
+          ['cm', "  -- 6. account becomes primary owner of the new Org\n"],
+          ['kw', '  INSERT INTO'], [' ', ' organization_memberships (account_id, organization_id, role, accepted_at)\n'],
+          ['kw', '    VALUES'], [' ', ' ($account, @org, '], ['kw', "'primary_owner'"], [' ', ', NOW());\n\n'],
+          ['cm', "  -- 7. backfill denormalized order.organization_id\n"],
+          ['kw', '  UPDATE'], [' ', ' orders '], ['kw', 'SET'], [' ', ' organization_id=@org\n'],
+          ['kw', '  WHERE'], [' ', ' store_id '], ['kw', 'IN'], [' ', ' ('], ['kw', 'SELECT'], [' ', ' id '], ['kw', 'FROM'], [' ', ' stores '], ['kw', 'WHERE'], [' ', ' organization_id=@org);\n\n'],
+          ['cm', "  -- 8. account no longer holds business_info directly\n"],
+          ['kw', '  UPDATE'], [' ', ' accounts '], ['kw', 'SET'], [' ', ' business_info_id=NULL '], ['kw', 'WHERE'], [' ', ' id=$account;\n'],
+          ['kw', 'COMMIT'], [' ', ';']
+        ]
+      },
+      { title: 'Lands in Org dashboard', meta: 'mode flips',
+        touches: [
+          { entity: 'Organization', op: 'read', record: '// dashboard now shows\n// org-level navigation' },
+          { entity: 'Store', op: 'read', record: '// existing store visible\n// under new Org parent' }
+        ]
+      }
+    ]
+  },
+
+  multiSignup: {
+    id: 'multiSignup', name: 'Multi-store signup', note: 'explicit org from day one',
+    summary: 'A chain owner signs up knowing they have multiple locations. Org exists from the start. No solo-account stage. The Account is a member, not an owner of a personal Store.',
+    steps: [
+      { title: 'Submits email, password, name', meta: 'public signup',
+        touches: [{ entity: 'Account', op: 'create', record: 'Account { email, username, password_hash }' }] },
+      { title: 'Picks &ldquo;I run multiple locations&rdquo;', meta: 'onboarding fork',
+        touches: [{ entity: 'Account', op: 'read', record: 'session.account_id' }] },
+      {
+        title: 'Form 1: legal name, billing address, tax ID, # of locations', meta: 'creates Org-level scaffolding',
+        touches: [
+          { entity: 'Organization', op: 'create', record: 'Organization {\n  legal_name, primary_owner_id,\n  billing_address_id, tax_id\n}' },
+          { entity: 'Address', op: 'create', record: 'Address {\n  owner_type: "org",\n  owner_id: <org.id>,\n  ...\n}' },
+          { entity: 'TaxProfile', op: 'create', record: 'TaxProfile {\n  scope_type: "org",\n  scope_id: <org.id>,\n  tax_id, state\n}' },
+          { entity: 'CreditLine', op: 'create', record: 'CreditLine {\n  owner_type: "org",\n  owner_id: <org.id>,\n  total_limit: 0,  // pending\n  approved_at: null\n}' },
+          { entity: 'Account', op: 'link', record: 'organization_membership {\n  role: "primary_owner",\n  accepted_at: now()\n}' }
+        ]
+      },
+      {
+        title: 'Form 2: first Store details', meta: 'name, address, state',
+        touches: [
+          { entity: 'Store', op: 'create', record: 'Store {\n  organization_id: <org.id>,\n  owner_account_id: null,\n  store_name, physical_address_id, state\n}' },
+          { entity: 'Address', op: 'create', record: 'Address {\n  owner_type: "store",\n  owner_id: <store.id>,\n  ...  // only if different from billing\n}' },
+          { entity: 'CreditAllocation', op: 'create', record: 'CreditAllocation {\n  credit_line_id, store_id,\n  allocated_limit: 0  // owner sets later\n}' }
+        ]
+      },
+      { title: 'Lands in multi-entity dashboard', meta: 'org and store nav visible',
+        touches: [
+          { entity: 'Organization', op: 'read', record: 'org switcher (single org)' },
+          { entity: 'Store', op: 'read', record: 'store list with one row' }
+        ]
+      }
+    ]
+  },
+
+  addStore: {
+    id: 'addStore', name: 'Add another store', note: 'org owner expands',
+    summary: 'Post-upgrade or post-multi-signup, the Org grows. New Store inherits Org&rsquo;s discount tier and (if same state) tax profile automatically. Address book is shared at Org level.',
+    steps: [
+      { title: 'Owner clicks &ldquo;Add store&rdquo;', meta: 'must be owner or admin',
+        touches: [
+          { entity: 'Account', op: 'read', record: 'verify role in\norganization_memberships' },
+          { entity: 'Organization', op: 'read', record: 'org context loaded' }
+        ]
+      },
+      {
+        title: 'Submits store form', meta: 'name, address, state, optional store-level tax ID',
+        touches: [
+          { entity: 'Store', op: 'create', record: 'Store {\n  organization_id,\n  store_name, physical_address_id,\n  state, district_id: null\n}' },
+          { entity: 'Address', op: 'create', record: 'Address {\n  owner_type: "store",\n  owner_id: <store.id>,\n  ...\n}' },
+          { entity: 'TaxProfile', op: 'create', record: 'TaxProfile {\n  scope_type: "store",\n  scope_id: <store.id>,\n  tax_id, state\n}\n// only if state differs from Org\n// or store-level tax ID was given' },
+          { entity: 'CreditAllocation', op: 'create', record: 'CreditAllocation {\n  credit_line_id, store_id,\n  allocated_limit: 0\n}\n// owner prompted to rebalance' }
+        ]
+      },
+      { title: 'Owner prompted to invite store-scoped staff', meta: 'follow-up CTA',
+        touches: [{ entity: 'Store', op: 'read', record: '// store visible in dashboard' }] }
+    ]
+  },
+
+  invitation: {
+    id: 'invitation', name: 'Invitation accepted', note: 'joins existing org',
+    summary: 'A staff member is invited. Invitation row created on send; on accept it becomes either an organization_membership or a store_membership depending on scope.',
+    steps: [
+      {
+        title: 'Owner/Admin sends invitation', meta: 'scope, role, email',
+        touches: [
+          { entity: 'Organization', op: 'read', record: 'org context' },
+          { entity: 'Store', op: 'read', record: '// only when scope=store' },
+          { entity: 'Invitation', op: 'create', record: 'Invitation {\n  organization_id, store_id?,\n  email, role, scope,\n  token, invited_by_account_id,\n  expires_at\n}' }
+        ]
+      },
+      { title: 'Email sent with token URL', meta: 'one-time link',
+        touches: [{ entity: 'Invitation', op: 'read', record: 'queue side effect' }] },
+      { title: 'Recipient clicks link', meta: 'token validated',
+        touches: [{ entity: 'Invitation', op: 'read', record: 'select * from invitations\nwhere token=$token\nand expires_at>now()' }] },
+      { title: 'Account exists? Log in. Else: create one.', meta: 'never two Accounts per email',
+        touches: [{ entity: 'Account', op: 'create', record: 'Account {\n  email: invitation.email,\n  username, password_hash\n}\n// upserted on email conflict' }]
+      },
+      { title: 'Acceptance page: &ldquo;You&rsquo;ve been invited to join [Org] as [Role]&rdquo;', meta: 'confirm or decline',
+        touches: [
+          { entity: 'Organization', op: 'read', record: 'org.legal_name for display' },
+          { entity: 'Store', op: 'read', record: 'store.store_name for display\n// only when scope=store' }
+        ]
+      },
+      {
+        title: 'On accept: membership row created, invitation marked accepted', meta: 'atomic',
+        atomic: true,
+        touches: [
+          { entity: 'Account', op: 'link', record: '// scope=org:\norganization_membership {\n  account_id, organization_id, role\n}\n// scope=store:\nstore_membership {\n  account_id, store_id, role\n}' },
+          { entity: 'Invitation', op: 'update', record: 'invitations.accepted_at = now()\ninvitations.token = NULL' }
+        ]
+      },
+      { title: 'Lands in scoped dashboard', meta: 'sees only their access',
+        touches: [{ entity: 'Account', op: 'read', record: 'session.role and scope\ndetermine UI' }] }
+    ]
+  },
+
+  b2bOrder: {
+    id: 'b2bOrder', name: 'B2B order in org mode', note: 'staff places order',
+    summary: 'A staff member at a Store places an order. Order has store_id and organization_id set. Visible only to Store members and Org admins; sister stores cannot see it.',
+    steps: [
+      { title: 'Logs in, sees only their Stores', meta: 'auth + membership scope',
+        touches: [
+          { entity: 'Account', op: 'read', record: 'session.account_id' },
+          { entity: 'Store', op: 'read', record: 'select s.* from stores s\njoin store_memberships sm\n  on sm.store_id=s.id\nwhere sm.account_id=$session' }
+        ]
+      },
+      { title: 'Picks Store, adds items to cart', meta: 'cart scoped to a store',
+        touches: [{ entity: 'Store', op: 'read', record: 'store context for pricing' }] },
+      { title: 'At checkout: address from Org-level OR Store-level book', meta: 'both scopes available',
+        touches: [{ entity: 'Address', op: 'read', record: 'where (owner_type="org" and owner_id=<org>)\n   or (owner_type="store" and owner_id=<store>)' }] },
+      { title: 'Discount tier applied from Org', meta: 'inherited',
+        touches: [{ entity: 'Organization', op: 'read', record: 'organizations.discount_tier' }] },
+      { title: 'Tax: Store override first, then Org default', meta: 'lookup order matters',
+        touches: [{ entity: 'TaxProfile', op: 'read', record: '// 1. where scope=store, scope_id=<store>\n// 2. else scope=org, scope_id=<org>' }] },
+      { title: 'Payment: card, net terms, or store credit', meta: 'net terms draws CreditAllocation',
+        touches: [
+          { entity: 'CreditAllocation', op: 'read', record: 'allocated_limit, current_balance' },
+          { entity: 'CreditAllocation', op: 'update', record: 'current_balance += total\n// only on net-terms checkout' },
+          { entity: 'Store', op: 'read', record: '// store_credit_balance\n// only on store-credit checkout' }
+        ]
+      },
+      { title: 'Order created with all three IDs set', meta: 'address snapshotted',
+        touches: [{ entity: 'Order', op: 'create', record: 'Order {\n  placed_by_account_id,\n  store_id, organization_id,\n  shipping_address_snapshot,\n  payment_method, total, placed_at\n}\n// visible to store members\n// + org admins/accountants' }]
+      }
+    ]
+  },
+
+  district: {
+    id: 'district', name: 'District manager scope', note: 'rare large-chain feature',
+    summary: 'A District is a pure scoping construct &mdash; it doesn&rsquo;t grant new capabilities, just narrows the Stores a manager can act on.',
+    steps: [
+      { title: 'Org Admin creates a District', meta: 'e.g. &ldquo;Northeast region&rdquo;',
+        touches: [{ entity: 'District', op: 'create', record: 'District {\n  organization_id,\n  name: "Northeast region",\n  manager_account_id: null\n}' }] },
+      { title: 'Org Admin assigns existing Stores to the District', meta: 'sets store.district_id',
+        touches: [{ entity: 'Store', op: 'update', record: 'UPDATE stores\nSET district_id = <district.id>\nWHERE id IN (...)' }] },
+      { title: 'Org Admin names a District manager', meta: 'one Account, optional',
+        touches: [
+          { entity: 'District', op: 'update', record: 'districts.manager_account_id = <account.id>' },
+          { entity: 'Account', op: 'read', record: '// no new role granted\n// scope is implicit via the FK' }
+        ]
+      },
+      { title: 'Manager logs in, sees only district&rsquo;s Stores', meta: 'effective Manager-level access',
+        touches: [
+          { entity: 'Account', op: 'read', record: 'session.account_id' },
+          { entity: 'District', op: 'read', record: 'where manager_account_id=<account>' },
+          { entity: 'Store', op: 'read', record: 'where district_id IN (\n  managed districts\n)' }
+        ]
+      },
+      { title: 'Acts on orders, staff, inventory across only their Stores', meta: 'cross-store within district',
+        touches: [
+          { entity: 'Store', op: 'read', record: 'all stores with matching\ndistrict_id' },
+          { entity: 'Order', op: 'read', record: 'orders.store_id IN (...)' }
+        ]
+      }
+    ]
+  },
+
+  ownerTransfer: {
+    id: 'ownerTransfer', name: 'Primary Owner transfer', note: 'must be accepted',
+    summary: 'Ownership moves to another Org member. Old owner is demoted to &lsquo;owner&rsquo; (still high privileges) but loses transfer rights. Exactly one Primary Owner always exists.',
+    steps: [
+      { title: 'Current Primary Owner initiates transfer', meta: 'picks recipient',
+        touches: [
+          { entity: 'Organization', op: 'read', record: 'org.primary_owner_id' },
+          { entity: 'Account', op: 'read', record: 'verify recipient is\norg member' }
+        ]
+      },
+      { title: 'Recipient gets notification', meta: 'transfer record created',
+        touches: [
+          { entity: 'Invitation', op: 'create', record: '// invitation-style transfer record\nInvitation {\n  organization_id,\n  email: recipient.email,\n  role: "primary_owner",\n  scope: "org",\n  token, expires_at\n}' }
+        ]
+      },
+      { title: 'Recipient must explicitly accept', meta: 'cannot be auto-assigned',
+        touches: [{ entity: 'Invitation', op: 'read', record: 'select * from invitations\nwhere token=$token' }] },
+      {
+        title: 'On accept: roles swap', meta: 'old owner demoted to owner',
+        atomic: true,
+        touches: [
+          { entity: 'Organization', op: 'update', record: 'organizations.primary_owner_id = <new>' },
+          { entity: 'Account', op: 'update', record: '// new owner: role -> primary_owner\n// old owner: role -> owner\nUPDATE organization_memberships\nSET role = ...\nWHERE ...' },
+          { entity: 'Invitation', op: 'update', record: 'invitations.accepted_at = now()' }
+        ]
+      },
+      { title: 'On decline: nothing changes', meta: 'transfer record marked declined',
+        touches: [{ entity: 'Invitation', op: 'update', record: 'invitations.declined_at = now()' }] }
+    ]
+  },
+
+  closure: {
+    id: 'closure', name: 'Closure (never deletion)', note: 'soft-close, audit-safe',
+    summary: 'Stores and Organizations can be soft-closed (closed_at timestamp) but never hard-deleted. Order history is preserved forever for tax, audit, and customer-trust reasons.',
+    steps: [
+      { title: 'Owner clicks &ldquo;Close store&rdquo; or &ldquo;Close organization&rdquo;', meta: 'in dashboard',
+        touches: [
+          { entity: 'Store', op: 'read', record: '// or Organization' },
+          { entity: 'Organization', op: 'read', record: '// org-level close' }
+        ]
+      },
+      { title: 'Confirmation: reversible 30 days, then permanent close', meta: 'data preserved either way',
+        touches: [{ entity: 'Account', op: 'read', record: 'verify role permits close' }] },
+      { title: 'closed_at timestamp set', meta: 'on confirm',
+        touches: [
+          { entity: 'Store', op: 'update', record: 'stores.closed_at = now()' },
+          { entity: 'Organization', op: 'update', record: 'organizations.closed_at = now()\n// only on org close' }
+        ]
+      },
+      { title: 'Store closure: credit allocation returns to unallocated pool', meta: 'membership becomes read-only',
+        touches: [
+          { entity: 'CreditAllocation', op: 'update', record: '// closed store releases its slice' },
+          { entity: 'CreditLine', op: 'update', record: 'credit_lines.unallocated += slice' }
+        ]
+      },
+      { title: 'Org closure cascades: all child stores closed in same way', meta: 'all data preserved forever',
+        touches: [
+          { entity: 'Store', op: 'update', record: '// bulk close all stores\n// where organization_id=<org>' },
+          { entity: 'Order', op: 'read', record: '// query-able forever\n// no rows deleted, ever' }
+        ]
+      }
+    ]
+  }
+};
+
+const FLOW_ORDER = [
+  'steady',
+  'consumerSignup', 'consumerOrder',
+  'soloSignup', 'soloOrder', 'upgrade',
+  'multiSignup', 'addStore', 'invitation',
+  'b2bOrder', 'district', 'ownerTransfer', 'closure'
+];
+
+/* ============================================================
+   STATE + RENDERING
+   ============================================================ */
+
+const $flowTabs = document.querySelector('.flow-tabs');
+const $canvas = document.getElementById('canvas');
+const $canvasTitle = document.getElementById('canvasTitle');
+const $canvasSummary = document.getElementById('canvasSummary');
+const $treeEdges = document.getElementById('treeEdges');
+const $treeNodes = document.getElementById('treeNodes');
+const $supportingGrid = document.getElementById('supportingGrid');
+const $stepRail = document.getElementById('stepRail');
+const $stepChips = document.getElementById('stepChips');
+const $stepRailClear = document.getElementById('stepRailClear');
+const $themeToggle = document.getElementById('themeToggle');
+const $themeLabel = document.getElementById('themeLabel');
+const $drawer = document.getElementById('drawer');
+const $drawerEyebrow = document.getElementById('drawerEyebrow');
+const $drawerTitle = document.getElementById('drawerTitle');
+const $drawerSub = document.getElementById('drawerSub');
+const $drawerFlag = document.getElementById('drawerFlag');
+const $drawerBody = document.getElementById('drawerBody');
+const $drawerClose = document.getElementById('drawerClose');
+const $backdrop = document.getElementById('backdrop');
+
+let activeFlowId = 'steady';
+let activeStepIdx = null;
+let lastFocused = null;
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&(?!(amp|lt|gt|quot|#\d+|#x[0-9a-fA-F]+|[a-zA-Z]+);)/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function entityColor(name) {
+  return ENTITIES[name] ? ENTITIES[name].color : 'neutral';
+}
+
+/* compute touches: { entityName: [{stepIdx, op}, ...] } */
+function computeTouches(allSteps) {
+  const flow = FLOWS[activeFlowId];
+  const map = {};
+  Object.keys(ENTITIES).forEach(k => { map[k] = []; });
+  if (!flow.steps.length) return map;
+  flow.steps.forEach((step, idx) => {
+    if (!allSteps && activeStepIdx !== null && activeStepIdx !== idx) return;
+    step.touches.forEach(t => {
+      if (map[t.entity]) map[t.entity].push({ stepIdx: idx, op: t.op });
+    });
+  });
+  return map;
+}
+
+function computeActiveEdges(touchMap) {
+  const active = new Set();
+  EDGES.forEach(e => {
+    if (touchMap[e.from].length > 0 && touchMap[e.to].length > 0) active.add(e.id);
+  });
+  return active;
+}
+
+/* ============================================================
+   FLOW TABS
+   ============================================================ */
+
+function renderFlowTabs() {
+  $flowTabs.innerHTML = '';
+  FLOW_ORDER.forEach((id, idx) => {
+    const flow = FLOWS[id];
+    const btn = document.createElement('button');
+    btn.className = 'flow-tab';
+    btn.type = 'button';
+    btn.role = 'tab';
+    btn.id = 'flow-' + id;
+    btn.setAttribute('aria-selected', id === activeFlowId ? 'true' : 'false');
+    btn.tabIndex = id === activeFlowId ? 0 : -1;
+    btn.innerHTML = '<span>' + escapeHtml(flow.name) + '</span><span class="flow-tab-note">' + escapeHtml(flow.note) + '</span>';
+    btn.addEventListener('click', () => selectFlow(id));
+    btn.addEventListener('keydown', (e) => onFlowTabKeydown(e, idx));
+    $flowTabs.appendChild(btn);
+  });
+}
+
+function onFlowTabKeydown(e, idx) {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+    e.preventDefault();
+    const dir = e.key === 'ArrowRight' ? 1 : -1;
+    const next = (idx + dir + FLOW_ORDER.length) % FLOW_ORDER.length;
+    selectFlow(FLOW_ORDER[next]);
+    document.getElementById('flow-' + FLOW_ORDER[next]).focus();
+  }
+}
+
+function selectFlow(id) {
+  if (id === activeFlowId) return;
+  closeDrawer({ silent: true });
+  $canvas.classList.add('is-fading');
+  setTimeout(() => {
+    activeFlowId = id;
+    activeStepIdx = null;
+    document.querySelectorAll('.flow-tab').forEach(t => {
+      const isActive = t.id === 'flow-' + id;
+      t.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      t.tabIndex = isActive ? 0 : -1;
+    });
+    renderCanvas();
+    $canvas.classList.remove('is-fading');
+  }, 200);
+}
+
+/* ============================================================
+   CANVAS
+   ============================================================ */
+
+function renderCanvas() {
+  const flow = FLOWS[activeFlowId];
+  $canvasTitle.textContent = flow.name + (flow.steps.length ? '  ·  ' + flow.steps.length + ' steps' : '');
+  $canvasSummary.innerHTML = flow.summary;
+  renderTree();
+  renderSupporting();
+  renderStepRail();
+}
+
+function renderTree() {
+  const isFlow = activeFlowId !== 'steady';
+  const allTouches = computeTouches(true);
+  const focusTouches = computeTouches(false);
+  const activeEdges = computeActiveEdges(focusTouches);
+
+  /* edges */
+  let svg = '';
+  EDGES.forEach(e => {
+    const isActive = activeEdges.has(e.id);
+    const isInvolved = isFlow && (allTouches[e.from].length > 0 && allTouches[e.to].length > 0);
+    const cls = ['edge'];
+    if (isActive) cls.push('is-active');
+    if (isFlow && !isInvolved) cls.push('is-dim');
+    if (e.dashed) cls.push('is-dashed');
+    svg += '<path class="' + cls.join(' ') + '" d="' + e.d + '"></path>';
+    if (e.label) {
+      svg += '<rect class="edge-label-bg" x="' + (e.labelX - e.labelW / 2) + '" y="' + (e.labelY - 8) + '" width="' + e.labelW + '" height="16" rx="3"></rect>';
+      svg += '<text class="edge-label" x="' + e.labelX + '" y="' + e.labelY + '">' + escapeHtml(e.label) + '</text>';
+    }
+  });
+  $treeEdges.innerHTML = svg;
+
+  /* nodes */
+  let html = '';
+  Object.keys(NODE_LAYOUT).forEach(name => {
+    const layout = NODE_LAYOUT[name];
+    const ent = ENTITIES[name];
+    const focused = focusTouches[name];
+    const allEnt = allTouches[name];
+    const isInvolved = allEnt.length > 0;
+
+    const cls = ['tree-node'];
+    if (isFlow && !isInvolved) cls.push('is-dim');
+
+    html += '<button type="button" class="' + cls.join(' ') + '" data-entity="' + name + '" data-color="' + ent.color + '" ' +
+      (ent.optional ? 'data-optional="true" ' : '') +
+      'style="left: ' + layout.left + 'px; top: ' + layout.top + 'px; width: ' + layout.width + 'px; height: ' + layout.height + 'px;">';
+    html += '<div class="node-head">';
+    html += '<span class="node-type">' + escapeHtml(ent.name) + '</span>';
+    if (ent.optional) html += '<span class="node-flag">optional</span>';
+    html += '</div>';
+    html += '<div class="node-desc">' + ent.short + '</div>';
+    html += '<div class="node-meta">';
+    html += '<span class="node-stat">' + ent.fields.length + ' fields</span>';
+    html += '<span class="node-stat">' + ent.relations.length + ' relations</span>';
+    html += '</div>';
+    if (isFlow && allEnt.length > 0) {
+      html += '<div class="node-step-chips">';
+      allEnt.forEach(t => {
+        const chipCls = ['node-step-chip', 'is-' + t.op];
+        if (activeStepIdx === t.stepIdx) chipCls.push('is-active');
+        html += '<span class="' + chipCls.join(' ') + '" title="step ' + (t.stepIdx + 1) + ' · ' + escapeHtml(t.op) + '">' + (t.stepIdx + 1) + '</span>';
+      });
+      html += '</div>';
+    }
+    html += '</button>';
+  });
+  $treeNodes.innerHTML = html;
+
+  $treeNodes.querySelectorAll('.tree-node').forEach(btn => {
+    btn.addEventListener('click', () => openEntityDrawer(btn.dataset.entity, btn));
+  });
+}
+
+function renderSupporting() {
+  const isFlow = activeFlowId !== 'steady';
+  const allTouches = computeTouches(true);
+
+  let html = '';
+  SUPPORT_ORDER.forEach(name => {
+    const ent = ENTITIES[name];
+    const allEnt = allTouches[name];
+    const isInvolved = allEnt.length > 0;
+    const cls = ['support-node'];
+    if (isFlow && !isInvolved) cls.push('is-dim');
+    html += '<button type="button" class="' + cls.join(' ') + '" data-entity="' + name + '" data-color="' + ent.color + '">';
+    html += '<div class="node-head"><span class="support-name">' + escapeHtml(ent.name) + '</span>';
+    if (name === 'BusinessInfo' || name === 'CreditLine' || name === 'Address' || name === 'TaxProfile') {
+      html += '<span class="node-flag">polymorphic</span>';
+    }
+    html += '</div>';
+    html += '<div class="support-desc">' + ent.short + '</div>';
+    if (isFlow && allEnt.length > 0) {
+      html += '<div class="node-step-chips">';
+      allEnt.forEach(t => {
+        const chipCls = ['node-step-chip', 'is-' + t.op];
+        if (activeStepIdx === t.stepIdx) chipCls.push('is-active');
+        html += '<span class="' + chipCls.join(' ') + '" title="step ' + (t.stepIdx + 1) + ' · ' + escapeHtml(t.op) + '">' + (t.stepIdx + 1) + '</span>';
+      });
+      html += '</div>';
+    }
+    html += '</button>';
+  });
+  $supportingGrid.innerHTML = html;
+  $supportingGrid.querySelectorAll('.support-node').forEach(btn => {
+    btn.addEventListener('click', () => openEntityDrawer(btn.dataset.entity, btn));
+  });
+}
+
+/* ============================================================
+   STEP RAIL
+   ============================================================ */
+
+function renderStepRail() {
+  const flow = FLOWS[activeFlowId];
+  if (!flow.steps.length) {
+    $stepRail.classList.remove('is-visible');
+    $stepChips.innerHTML = '';
+    return;
+  }
+  $stepRail.classList.add('is-visible');
+  $stepRailClear.hidden = activeStepIdx === null;
+
+  let html = '';
+  flow.steps.forEach((step, idx) => {
+    const isActive = activeStepIdx === idx;
+    const cls = ['step-chip'];
+    if (isActive) cls.push('is-active');
+    const colors = [...new Set(step.touches.map(t => entityColor(t.entity)))];
+    html += '<button type="button" class="' + cls.join(' ') + '" data-step="' + idx + '" aria-pressed="' + isActive + '">';
+    html += '<span class="step-chip-num">' + (idx + 1) + '</span>';
+    html += '<span class="step-chip-body">';
+    html += '<span class="step-chip-title">' + step.title + '</span>';
+    html += '<span class="step-chip-meta">' + escapeHtml(step.meta || '') + '</span>';
+    html += '</span>';
+    html += '<span class="step-chip-dots">';
+    colors.forEach(c => { html += '<span class="step-chip-dot" data-color="' + c + '"></span>'; });
+    html += '</span>';
+    html += '</button>';
+  });
+  $stepChips.innerHTML = html;
+  $stepChips.querySelectorAll('.step-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      const idx = parseInt(chip.dataset.step, 10);
+      if (activeStepIdx === idx) {
+        clearStepFocus();
+      } else {
+        focusStep(idx);
+        openStepDrawer(idx, chip);
+      }
+    });
+  });
+}
+
+function focusStep(idx) {
+  activeStepIdx = idx;
+  renderTree();
+  renderSupporting();
+  renderStepRail();
+}
+
+function clearStepFocus() {
+  activeStepIdx = null;
+  renderTree();
+  renderSupporting();
+  renderStepRail();
+  closeDrawer();
+}
+
+$stepRailClear.addEventListener('click', () => clearStepFocus());
+
+/* ============================================================
+   DRAWER
+   ============================================================ */
+
+function openEntityDrawer(entityName, source) {
+  if (source) lastFocused = source;
+  const ent = ENTITIES[entityName];
+  const flow = FLOWS[activeFlowId];
+
+  $drawerEyebrow.innerHTML = entityBadge(entityName, true) + '<span>entity</span>';
+  $drawerTitle.textContent = ent.name;
+  $drawerSub.innerHTML = ent.description;
+  $drawerFlag.innerHTML = '';
+
+  let body = '';
+
+  body += '<section class="drawer-section">';
+  body += '<div class="section-label">fields</div>';
+  body += '<div class="field-list">';
+  ent.fields.forEach(f => {
+    body += '<div class="field-row"><span class="field-name">' + escapeHtml(f.name) + '</span><span class="field-desc">' + f.desc + '</span></div>';
+  });
+  body += '</div></section>';
+
+  body += '<section class="drawer-section">';
+  body += '<div class="section-label">capabilities</div>';
+  body += '<div class="bullet-list">';
+  ent.capabilities.forEach(c => { body += '<div class="bullet">' + c + '</div>'; });
+  body += '</div></section>';
+
+  body += '<section class="drawer-section">';
+  body += '<div class="section-label">relations</div>';
+  body += '<div class="relation-list">';
+  ent.relations.forEach(r => {
+    body += '<div class="relation">' + entityBadge(entityName, true);
+    body += '<span class="relation-arrow">&rarr;</span>';
+    body += entityBadge(r.to);
+    body += '<span class="relation-text">' + escapeHtml(r.text) + '</span>';
+    if (r.card) body += '<div class="relation-card">' + r.card + '</div>';
+    body += '</div>';
+  });
+  body += '</div></section>';
+
+  if (activeFlowId !== 'steady') {
+    const allTouches = computeTouches(true);
+    const touches = allTouches[entityName];
+    body += '<section class="drawer-section">';
+    body += '<div class="section-label">in <strong>' + escapeHtml(flow.name) + '</strong></div>';
+    if (touches.length > 0) {
+      body += '<div class="step-list">';
+      const seen = new Set();
+      touches.forEach(t => {
+        if (seen.has(t.stepIdx)) return;
+        seen.add(t.stepIdx);
+        const step = flow.steps[t.stepIdx];
+        const ops = touches.filter(x => x.stepIdx === t.stepIdx).map(x => x.op);
+        body += '<button class="step-link" type="button" data-step-link="' + t.stepIdx + '">';
+        body += '<span class="step-link-num">' + (t.stepIdx + 1) + '</span>';
+        body += '<span class="step-link-title">' + step.title + '</span>';
+        ops.forEach(op => { body += '<span class="op-pill is-' + op + '">' + op + '</span>'; });
+        body += '</button>';
+      });
+      body += '</div>';
+    } else {
+      body += '<div style="font-size:13px;color:var(--text-muted)">Not touched by this flow.</div>';
+    }
+    body += '</section>';
+  }
+
+  $drawerBody.innerHTML = body;
+  attachDrawerLinks();
+
+  document.querySelectorAll('.tree-node, .support-node').forEach(n => n.classList.toggle('is-active', n.dataset.entity === entityName));
+  showDrawer();
+}
+
+function openStepDrawer(idx, source) {
+  if (source) lastFocused = source;
+  const flow = FLOWS[activeFlowId];
+  const step = flow.steps[idx];
+
+  $drawerEyebrow.innerHTML = '<span>step ' + (idx + 1) + ' of ' + flow.steps.length + '</span><span>&middot;</span><span>' + escapeHtml(flow.name.toLowerCase()) + '</span>';
+  $drawerTitle.innerHTML = step.title;
+  $drawerSub.innerHTML = '';
+  const flagBits = [];
+  if (step.meta) flagBits.push('<span class="node-flag">' + escapeHtml(step.meta) + '</span>');
+  if (step.atomic) flagBits.push('<span class="node-flag">atomic</span>');
+  $drawerFlag.innerHTML = flagBits.join('');
+
+  let body = '';
+  body += '<section class="drawer-section">';
+  body += '<div class="section-label">touches</div>';
+  if (step.atomic) {
+    body += '<div class="atomic">';
+    body += '<div class="atomic-label"><span class="atomic-dot"></span>atomic transaction</div>';
+    body += renderTouchOps(step.touches);
+    body += '</div>';
+  } else {
+    body += '<div class="db-ops">' + renderTouchOps(step.touches) + '</div>';
+  }
+  body += '</section>';
+
+  if (step.sql && step.sql.length) {
+    const stepKey = activeFlowId + '-' + idx;
+    body += '<section class="drawer-section">';
+    body += '<button class="expand-btn" type="button" aria-expanded="false" data-target="sql-' + stepKey + '">';
+    body += '<span class="chev" aria-hidden="true"></span><span>Show data model impact</span>';
+    body += '</button>';
+    body += '<pre class="sql-panel" id="sql-' + stepKey + '">' + renderSql(step.sql) + '</pre>';
+    body += '</section>';
+  }
+
+  $drawerBody.innerHTML = body;
+  attachDrawerLinks();
+
+  $drawerBody.querySelectorAll('.expand-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = document.getElementById(btn.dataset.target);
+      const open = btn.getAttribute('aria-expanded') === 'true';
+      btn.setAttribute('aria-expanded', open ? 'false' : 'true');
+      target.classList.toggle('is-open', !open);
+      btn.querySelector('span:last-child').textContent = open ? 'Show data model impact' : 'Hide data model impact';
+    });
+  });
+
+  showDrawer();
+}
+
+/* clickable entity badges and step links */
+function attachDrawerLinks() {
+  $drawerBody.querySelectorAll('.entity-badge[data-entity-link]').forEach(el => {
+    el.addEventListener('click', () => openEntityDrawer(el.dataset.entityLink, null));
+  });
+  $drawerBody.querySelectorAll('[data-step-link]').forEach(el => {
+    el.addEventListener('click', () => {
+      const idx = parseInt(el.dataset.stepLink, 10);
+      focusStep(idx);
+      openStepDrawer(idx, null);
+    });
+  });
+  $drawerEyebrow.querySelectorAll('.entity-badge[data-entity-link]').forEach(el => {
+    el.addEventListener('click', () => openEntityDrawer(el.dataset.entityLink, null));
+  });
+}
+
+function entityBadge(entityName, noLink) {
+  const color = entityColor(entityName);
+  const linkAttr = noLink ? ' class="entity-badge no-link"' : ' class="entity-badge" data-entity-link="' + entityName + '"';
+  return '<button type="button"' + linkAttr + ' data-color="' + color + '">' + entityName + '</button>';
+}
+
+function renderTouchOps(touches) {
+  return touches.map(t => {
+    return '<div class="db-op">' +
+      '<div class="db-op-head">' +
+      entityBadge(t.entity) +
+      '<span class="op-pill is-' + t.op + '">' + t.op + '</span>' +
+      '</div>' +
+      '<div class="db-op-record">' + (t.record || '') + '</div>' +
+      '</div>';
+  }).join('');
+}
+
+function renderSql(tokens) {
+  if (!tokens) return '';
+  return tokens.map(([cls, text]) => {
+    if (cls === 'kw') return '<span class="sql-kw">' + escapeHtml(text) + '</span>';
+    if (cls === 'cm') return '<span class="sql-cm">' + escapeHtml(text) + '</span>';
+    return escapeHtml(text);
+  }).join('');
+}
+
+function showDrawer() {
+  $drawer.classList.add('is-open');
+  $drawer.setAttribute('aria-hidden', 'false');
+  $backdrop.classList.add('is-open');
+  setTimeout(() => $drawerClose.focus(), 280);
+}
+
+function closeDrawer({ silent } = {}) {
+  if (!$drawer.classList.contains('is-open')) return;
+  $drawer.classList.remove('is-open');
+  $drawer.setAttribute('aria-hidden', 'true');
+  $backdrop.classList.remove('is-open');
+  document.querySelectorAll('.tree-node.is-active, .support-node.is-active').forEach(n => n.classList.remove('is-active'));
+  if (!silent && lastFocused) lastFocused.focus();
+  lastFocused = null;
+}
+
+$drawerClose.addEventListener('click', () => closeDrawer());
+$backdrop.addEventListener('click', () => closeDrawer());
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && $drawer.classList.contains('is-open')) closeDrawer();
+});
+
+/* theme */
+function initTheme() {
+  const saved = localStorage.getItem('ms-onboarding-theme');
+  applyTheme(saved === 'dark' ? 'dark' : 'light');
+}
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  $themeLabel.textContent = theme === 'dark' ? 'Light' : 'Dark';
+  localStorage.setItem('ms-onboarding-theme', theme);
+}
+$themeToggle.addEventListener('click', () => {
+  const cur = document.documentElement.getAttribute('data-theme') || 'light';
+  applyTheme(cur === 'dark' ? 'light' : 'dark');
+});
+
+/* boot */
+initTheme();
+renderFlowTabs();
+renderCanvas();
+</script>
+</body>
+</html>

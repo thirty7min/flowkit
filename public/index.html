@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowKit</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app" id="app">
+    <!-- ===== PROJECTS SIDEBAR ===== -->
+    <aside class="sidebar sidebar-projects">
+      <div class="sidebar-brand">
+        <span class="brand-mark"></span>
+        <span class="brand-name">FlowKit</span>
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle theme">
+          <span class="theme-icon"></span>
+        </button>
+      </div>
+
+      <section class="sidebar-section sidebar-section-fill">
+        <div class="sidebar-section-head">
+          <span class="sidebar-label">Projects</span>
+          <button class="sidebar-add" id="addProjectBtn" type="button" aria-label="New project" title="New project">+</button>
+        </div>
+        <ul class="sidebar-list" id="projectList" role="list"></ul>
+      </section>
+    </aside>
+
+    <!-- ===== FLOWS / ENTITIES SIDEBAR ===== -->
+    <aside class="sidebar sidebar-flows is-empty" id="flowsSidebar">
+      <header class="sidebar-context-head">
+        <span class="sidebar-context-title" id="flowsProjectName">No project selected</span>
+      </header>
+
+      <div class="sidebar-tabs" role="tablist" aria-label="Project sections">
+        <button class="sidebar-tab is-active" data-tab="flows" role="tab" type="button" aria-selected="true">Flows</button>
+        <button class="sidebar-tab" data-tab="entities" role="tab" type="button" aria-selected="false">Entities</button>
+      </div>
+
+      <section class="sidebar-section sidebar-section-fill sidebar-tab-panel" data-panel="flows">
+        <div class="sidebar-section-head">
+          <span class="sidebar-label" id="flowsLabel">Flows</span>
+          <button class="sidebar-add" id="addFlowBtn" type="button" aria-label="New flow" title="New flow" disabled>+</button>
+        </div>
+        <ul class="sidebar-list" id="flowList" role="list"></ul>
+      </section>
+
+      <section class="sidebar-section sidebar-section-fill sidebar-tab-panel" data-panel="entities" hidden>
+        <div class="sidebar-section-head">
+          <span class="sidebar-label">Entities</span>
+          <button class="sidebar-add" id="addEntityBtn" type="button" aria-label="New entity" title="New entity" disabled>+</button>
+        </div>
+        <ul class="sidebar-list" id="entityList" role="list"></ul>
+      </section>
+    </aside>
+
+    <!-- ===== WORKSPACE ===== -->
+    <main class="workspace" id="workspace">
+      <header class="workspace-toolbar">
+        <div class="toolbar-left">
+          <h1 class="flow-name" id="flowName">Pick a flow</h1>
+          <span class="flow-desc" id="flowDesc"></span>
+        </div>
+        <div class="toolbar-right">
+          <span class="save-status" id="saveStatus"></span>
+          <div class="toolbar-group">
+            <button class="toolbar-btn icon-only" id="undoBtn" type="button" disabled title="Undo (⌘Z)" aria-label="Undo">
+              <i class="ti ti-arrow-back-up" aria-hidden="true"></i>
+            </button>
+            <button class="toolbar-btn icon-only" id="redoBtn" type="button" disabled title="Redo (⌘⇧Z)" aria-label="Redo">
+              <i class="ti ti-arrow-forward-up" aria-hidden="true"></i>
+            </button>
+          </div>
+          <button class="toolbar-btn" id="addNodeBtn" type="button" disabled>
+            <span class="plus">+</span><span>Add node</span>
+          </button>
+          <button class="toolbar-btn" id="aiFlowBtn" type="button" title="Generate a new flow with AI">
+            <span class="ai-spark" aria-hidden="true"></span><span>Generate flow</span>
+          </button>
+          <button class="toolbar-btn" id="layoutBtn" type="button" disabled title="Auto layout (clean topological arrangement)">Layout</button>
+          <!-- selection-specific actions live in the floating quick-actions toolbar -->
+          <button class="toolbar-btn" id="stackBtn" type="button" hidden><span id="stackCount"></span></button>
+          <button class="toolbar-btn" id="unstackBtn" type="button" hidden></button>
+          <button class="toolbar-btn" id="sectionBtn" type="button" hidden><span id="sectionCount"></span></button>
+          <button class="toolbar-btn" id="unsectionBtn" type="button" hidden></button>
+          <button class="toolbar-btn" id="multiDeleteBtn" type="button" hidden><span id="multiDeleteCount"></span></button>
+        </div>
+      </header>
+
+      <div class="canvas-shell" id="canvasShell">
+        <div class="canvas-empty" id="canvasEmpty">
+          <div class="canvas-empty-inner">
+            <div class="canvas-empty-title">No flow selected</div>
+            <div class="canvas-empty-sub">Pick a project on the left, then a flow.</div>
+          </div>
+        </div>
+
+        <div class="canvas-viewport" id="canvasViewport" hidden>
+          <div class="canvas-grid"></div>
+          <div class="canvas-content" id="canvasContent">
+            <div class="canvas-sections" id="canvasSections"></div>
+            <svg class="canvas-field-refs" id="fieldRefsLayer" overflow="visible"></svg>
+            <svg class="canvas-edges" id="canvasEdges" overflow="visible"></svg>
+            <div class="canvas-nodes" id="canvasNodes"></div>
+            <svg class="canvas-overlay" id="canvasOverlay" overflow="visible"></svg>
+          </div>
+        </div>
+
+        <div class="canvas-tools" id="canvasTools" hidden role="toolbar" aria-label="Canvas tools">
+          <button class="canvas-tool is-active" data-tool="hand" type="button" title="Pan (H or hold space)" aria-label="Hand tool" aria-pressed="true">
+            <i class="ti ti-hand-stop" aria-hidden="true"></i>
+          </button>
+          <button class="canvas-tool" data-tool="select" type="button" title="Select (V)" aria-label="Select tool" aria-pressed="false">
+            <i class="ti ti-pointer" aria-hidden="true"></i>
+          </button>
+          <span class="canvas-tools-sep" aria-hidden="true"></span>
+          <button class="canvas-tool" data-toggle="fieldRefs" type="button" title="Show field references" aria-label="Toggle field references" aria-pressed="false">
+            <i class="ti ti-link" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <div class="edge-controls" id="edgeControls" hidden>
+          <button class="ec-btn" data-act="text" type="button" title="Edit label" aria-label="Edit label"></button>
+          <button class="ec-btn" data-act="style" type="button" title="Toggle style" aria-label="Toggle style"></button>
+          <button class="ec-btn is-danger" data-act="delete" type="button" title="Delete" aria-label="Delete"></button>
+        </div>
+        <div class="edge-endpoint" id="edgeFromHandle" data-which="from" hidden title="Drag to reroute"></div>
+        <div class="edge-endpoint" id="edgeToHandle" data-which="to" hidden title="Drag to reroute"></div>
+        <input class="edge-label-input" id="edgeLabelInput" type="text" hidden placeholder="label" />
+      </div>
+    </main>
+
+    <!-- ===== INSPECTOR ===== -->
+    <aside class="inspector" id="inspector" hidden>
+      <div class="resize-handle" data-resize="inspector" title="Drag to resize"></div>
+      <header class="inspector-head">
+        <span class="inspector-eyebrow" id="inspectorEyebrow"></span>
+        <h2 class="inspector-title" id="inspectorTitle"></h2>
+        <button class="inspector-close" id="inspectorClose" type="button" aria-label="Close inspector"></button>
+      </header>
+      <div class="inspector-body" id="inspectorBody"></div>
+    </aside>
+
+    <!-- ===== CHAT PANEL (in-grid, animates width) ===== -->
+    <aside class="chat-panel" id="chatPanel" aria-label="AI chat">
+      <div class="chat-inner">
+        <div class="resize-handle" data-resize="chat" title="Drag to resize"></div>
+        <header class="chat-head">
+          <div>
+            <span class="chat-eyebrow">AI chat</span>
+            <h2 class="chat-title" id="chatTitle">Flow</h2>
+          </div>
+          <div class="chat-head-actions">
+            <button class="chat-icon-btn" id="chatClear" type="button" title="Clear conversation" aria-label="Clear conversation">
+              <i class="ti ti-trash" aria-hidden="true"></i>
+            </button>
+            <button class="chat-close" id="chatClose" type="button" aria-label="Close chat"></button>
+          </div>
+        </header>
+        <div class="chat-messages" id="chatMessages" aria-live="polite"></div>
+        <form class="chat-input-form" id="chatForm">
+          <textarea class="chat-input" id="chatInput" placeholder="Describe what to build or change..." rows="2"></textarea>
+          <button class="chat-send" id="chatSend" type="submit" disabled>Send</button>
+        </form>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Floating quick-actions for current selection -->
+  <div class="quick-actions" id="quickActions" hidden></div>
+
+  <!-- Right-click context menu -->
+  <div class="context-menu" id="contextMenu" role="menu" hidden></div>
+
+  <!-- Toasts -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <!-- Modals -->
+  <div class="modal-root" id="modalRoot" hidden>
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-shell" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <header class="modal-head">
+        <h2 class="modal-title" id="modalTitle"></h2>
+        <button class="modal-close" data-close-modal type="button" aria-label="Close"></button>
+      </header>
+      <div class="modal-body" id="modalBody"></div>
+      <footer class="modal-foot" id="modalFoot"></footer>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
